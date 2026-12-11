@@ -14,6 +14,25 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: chroma wheel and spectrogram
+
+### Added
+
+- `viz::ChromaWheel`: the twelve pitch classes as a clock face with time running outwards in
+  rings, the loudest name picked out, in semitones or (`fifths`) a circle of fifths.
+  `viz::PITCH_CLASSES` and `viz::chroma_position`.
+- `viz::Spectrogram` and `viz::SpectrogramHistory` (`push_column`, `clear`): a scrolling
+  spectrogram painted as one image, rebuilt only when a column arrives or the theme changes.
+
+### Workarounds you can delete
+
+- A chromagram face and a spectrogram texture of your own (Auris: `ui/visualizer.rs`'s
+  `paint_chroma_wheel`, `chroma_cell`, `heat_image`).
+
+### Web
+
+- `chromaWheel(canvas, ..)`, `spectrogram(canvas, ..)`, `PITCH_CLASSES`.
+
 ## Unreleased: groups you add to
 
 ### Added

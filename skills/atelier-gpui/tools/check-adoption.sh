@@ -164,6 +164,8 @@ check warn 'fn [a-z_]*_(provider|engine|service|program)_(row|status)\b' \
     "a row of your own for an outside program: atelier::ServiceRow lays out its name, state dot, version, actions and problems; PathField holds its executable path and UpdateNotice offers a newer version."
 check warn 'fn wheel_(action|zoom_factor)\b|const DRAG_THRESHOLD: *Pixels' \
     "wheel and drag rules of your own: atelier::gestures has wheel_intent, zoom_factor (ignores stationary trackpad events), DRAG_THRESHOLD and past_drag_threshold."
+check warn 'fn (paint_chroma_wheel|chroma_cell|heat_image)\b' \
+    "a chromagram or spectrogram picture of your own: atelier::viz::ChromaWheel draws the face, and viz::Spectrogram with a SpectrogramHistory paints the scrolling picture as one image."
 
 # Theme.
 check error 'has_global::<atelier::Theme>' \

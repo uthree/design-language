@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { addableGroup, banner, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
+import { addableGroup, banner, chromaWheel, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, serviceRow, spectrogram, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -384,4 +384,30 @@ card("Techniques", (section) => {
     },
   });
   section.append(root);
+});
+
+// viz::ChromaWheel and viz::Spectrogram: a held C major chord turning to G7, and a rising sweep.
+card("Analysis", (section) => {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.style.flexWrap = "nowrap";
+  const wheel = document.createElement("canvas");
+  wheel.style.cssText = "width: 200px; height: 200px; flex: none";
+  const picture = document.createElement("canvas");
+  picture.style.cssText = "width: 100%; height: 200px; min-width: 0";
+  row.append(wheel, picture);
+  section.append(row);
+  requestAnimationFrame(() => {
+    const rings = Array.from({ length: 8 }, (_, ring) => {
+      const levels = new Array(12).fill(0.08);
+      for (const pitch of ring < 5 ? [0, 4, 7] : [7, 11, 2, 5]) levels[pitch] = 0.55 + ring * 0.05;
+      return levels;
+    });
+    chromaWheel(wheel, { rings, loudest: 7 });
+    const scroll = spectrogram(picture, { rows: 96, columns: 180 });
+    for (let frame = 0; frame < 180; frame += 1) {
+      const peak = 8 + frame * 0.45;
+      scroll.push(Array.from({ length: 96 }, (_, band) => Math.min(1, Math.exp(-((band - peak) ** 2) / 6) + 0.5 * Math.exp(-((band - peak * 1.6) ** 2) / 8) + 0.18 * (1 - band / 96))));
+    }
+  });
 });

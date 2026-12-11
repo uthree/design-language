@@ -14,6 +14,7 @@ use atelier::{
     ModeChip, PathField, ProviderLogo, Rating, Scrollbar, SectionHeader, ServiceRow, Slider,
     TextColor, TextField, TextInput, TextInputEvent, TextSize, TileGrid, TitleBar, Tone,
     UpdateNotice, UpdateState, VersionList, VersionRow, WheelIntent, WindowFrame, ZoomSlider,
+    viz::{ChromaWheel, Spectrogram, SpectrogramHistory},
     wheel_intent, zoom_factor,
 };
 use common::Themed;
@@ -22,6 +23,25 @@ use gpui::{
     ParentElement, Pixels, Point, Render, ScrollHandle, ScrollWheelEvent, SharedString, Styled,
     Window, div, point, prelude::*, px,
 };
+
+/// A rising sweep over a quiet bed, for the spectrogram.
+fn sweep() -> SpectrogramHistory {
+    let history = SpectrogramHistory::new(96, 180);
+    for frame in 0..180 {
+        let peak = 8. + frame as f32 * 0.45;
+        let column: Vec<f32> = (0..96)
+            .map(|band| {
+                let band = band as f32;
+                let tone = (-((band - peak).powi(2)) / 6.).exp();
+                let harmonic = 0.5 * (-((band - peak * 1.6).powi(2)) / 8.).exp();
+                let bed = 0.18 * (1. - band / 96.);
+                (tone + harmonic + bed).min(1.)
+            })
+            .collect();
+        history.push_column(&column);
+    }
+    history
+}
 
 /// Every technique a string part can play with.
 const TECHNIQUES: [&str; 5] = ["Vibrato", "Legato", "Pizzicato", "Tremolo", "Harmonics"];
@@ -52,6 +72,7 @@ struct Parts {
     voice_input: bool,
     /// The techniques the clip plays with.
     techniques: Vec<&'static str>,
+    spectrogram: SpectrogramHistory,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -341,6 +362,36 @@ impl Parts {
                             this.add_dropped(dropped, cx)
                         })),
                 ),
+            )
+            .into_any_element()
+    }
+
+    fn analysis_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        // A C major chord held, then G7 arriving on the rim.
+        let rings = (0..8).map(|ring| {
+            let mut levels = [0.08; 12];
+            let chord: &[usize] = if ring < 5 { &[0, 4, 7] } else { &[7, 11, 2, 5] };
+            for &class in chord {
+                levels[class] = 0.55 + ring as f32 * 0.05;
+            }
+            levels
+        });
+        div()
+            .flex()
+            .gap(theme.spacing.lg)
+            .child(
+                div()
+                    .size(px(220.))
+                    .child(ChromaWheel::new(rings).loudest(Some(7))),
+            )
+            .child(
+                div()
+                    .w(px(360.))
+                    .h(px(220.))
+                    .rounded(theme.shape.radius_md)
+                    .overflow_hidden()
+                    .child(Spectrogram::new("spectrogram", &self.spectrogram)),
             )
             .into_any_element()
     }
@@ -872,6 +923,7 @@ impl Render for Parts {
         let dialogs = self.dialogs_demo(cx);
         let modes = self.modes_demo(cx);
         let techniques = self.techniques_demo(cx);
+        let analysis = self.analysis_demo(cx);
         let dialog = self.dialog(window, cx);
         let banners = div()
             .flex()
@@ -933,6 +985,7 @@ impl Render for Parts {
                             ("Dialogs", dialogs),
                             ("Mode chips", modes),
                             ("Techniques", techniques),
+                            ("Analysis", analysis),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -1005,6 +1058,7 @@ fn main() {
             octave: 1,
             voice_input: true,
             techniques: vec!["Vibrato", "Legato"],
+            spectrogram: sweep(),
         }
     })
 }

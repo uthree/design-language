@@ -3816,3 +3816,15 @@ button.at-mode-chip .at-mode-chip__close {
   color: var(--at-text-muted);
   font-size: var(--at-size-sm);
 }
+
+/* viz::ChromaWheel and viz::Spectrogram: drawn on a canvas from the heat ramp. Size the canvas;
+   the spectrogram's pixels are its cells, stretched to the box. */
+canvas.at-chroma-wheel {
+  display: block;
+}
+
+canvas.at-spectrogram {
+  display: block;
+  border-radius: var(--at-radius-md);
+  image-rendering: auto;
+}

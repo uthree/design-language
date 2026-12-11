@@ -3350,3 +3350,117 @@ export function addableGroup(root, { title, rows = [], offers = [], addLabel, em
   update();
   return { update };
 }
+
+/// The theme's heat ramp read from the page's tokens, as `[r, g, b, a]` stops (0–255).
+function heatRamp(root) {
+  const probe = document.createElement("canvas").getContext("2d");
+  const style = getComputedStyle(root);
+  const stops = [];
+  for (let index = 0; ; index += 1) {
+    const value = style.getPropertyValue(`--at-heat-${index}`).trim();
+    if (!value) break;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = value;
+    probe.fillRect(0, 0, 1, 1);
+    stops.push([...probe.getImageData(0, 0, 1, 1).data]);
+  }
+  return stops.length > 1 ? stops : [[0, 0, 0, 255], [255, 255, 255, 255]];
+}
+
+/// The colour of `value` (0 to 1) on a heat ramp from `heatRamp`, as `heat_color` is in gpui.
+function heatAt(ramp, value) {
+  const scaled = Math.min(1, Math.max(0, value)) * (ramp.length - 1);
+  const index = Math.min(Math.floor(scaled), ramp.length - 2);
+  const t = scaled - index;
+  return ramp[index].map((channel, at) => Math.round(channel + (ramp[index + 1][at] - channel) * t));
+}
+
+/// The names of the twelve pitch classes, from C.
+export const PITCH_CLASSES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+
+/// Which of the twelve notes are sounding, as `viz::ChromaWheel` is in gpui:
+/// `chromaWheel(canvas, { rings, loudest, fifths })` draws `rings` (each twelve levels 0–1, C
+/// first; oldest at the hub, newest on the rim) on a `<canvas class="at-chroma-wheel">`. Returns
+/// `draw({ rings, loudest, fifths })` for the next frame.
+export function chromaWheel(canvas, options = {}) {
+  canvas.classList.add("at-chroma-wheel");
+  let state = { rings: [], loudest: null, fifths: false, ...options };
+  const draw = (next = {}) => {
+    state = { ...state, ...next };
+    const ratio = window.devicePixelRatio || 1;
+    const { width, height } = canvas.getBoundingClientRect();
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const context = canvas.getContext("2d");
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+    const ramp = heatRamp(canvas);
+    const style = getComputedStyle(canvas);
+    const margin = 18;
+    const radius = Math.max(8, Math.min(width, height) / 2 - margin);
+    const hub = radius * 0.22;
+    const cx = width / 2;
+    const cy = height / 2;
+    const rings = state.rings.length ? state.rings : [new Array(12).fill(0)];
+    const step = (radius - hub) / rings.length;
+    const position = (pitch) => (state.fifths ? (pitch * 7) % 12 : pitch % 12);
+    const angle = (at) => (at / 12) * Math.PI * 2 - Math.PI / 2;
+    const half = (Math.PI / 12) * 0.9;
+    rings.forEach((levels, ring) => {
+      const inner = hub + step * ring;
+      const outer = inner + Math.max(step - 0.6, step * 0.5);
+      levels.forEach((level, pitch) => {
+        const middle = angle(position(pitch));
+        const [r, g, b, a] = heatAt(ramp, level);
+        context.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+        context.beginPath();
+        context.arc(cx, cy, outer, middle - half, middle + half);
+        context.arc(cx, cy, inner, middle + half, middle - half, true);
+        context.closePath();
+        context.fill();
+      });
+    });
+    context.font = `${style.getPropertyValue("--at-size-xs") || "11px"} ${style.fontFamily}`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    PITCH_CLASSES.forEach((name, pitch) => {
+      const at = angle(position(pitch));
+      context.fillStyle = style.getPropertyValue(state.loudest === pitch ? "--at-text" : "--at-text-faint");
+      context.fillText(name, cx + (radius + margin * 0.55) * Math.cos(at), cy + (radius + margin * 0.55) * Math.sin(at));
+    });
+  };
+  draw();
+  return { draw };
+}
+
+/// A scrolling spectrum over time, as `viz::Spectrogram` is in gpui:
+/// `spectrogram(canvas, { rows, columns })` returns `push(levels)` (band levels 0–1, lowest
+/// first; the newest column goes on the right and the picture moves left) and `clear()`.
+export function spectrogram(canvas, { rows = 96, columns = 180 } = {}) {
+  canvas.classList.add("at-spectrogram");
+  canvas.width = columns;
+  canvas.height = rows;
+  const context = canvas.getContext("2d");
+  let ramp = heatRamp(canvas);
+  const background = () => {
+    const [r, g, b, a] = heatAt(ramp, 0);
+    context.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+    context.fillRect(0, 0, columns, rows);
+  };
+  background();
+  const column = context.createImageData(1, rows);
+  return {
+    push(levels) {
+      context.drawImage(canvas, -1, 0);
+      for (let row = 0; row < rows; row += 1) {
+        const [r, g, b, a] = heatAt(ramp, levels[rows - 1 - row] ?? 0);
+        column.data.set([r, g, b, a], row * 4);
+      }
+      context.putImageData(column, columns - 1, 0);
+    },
+    clear() {
+      ramp = heatRamp(canvas);
+      background();
+    },
+  };
+}
