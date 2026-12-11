@@ -89,6 +89,8 @@ pub fn zoom_about(offset: Point<Pixels>, pointer: Point<Pixels>, factor: f32) ->
     pointer - (pointer - offset) * factor
 }
 
+type ScaleHandler = Rc<dyn Fn(&f32, &mut Window, &mut App) + 'static>;
+
 /// A scale on a logarithmic track, with its percentage beside it: tile size, zoom.
 ///
 /// ```ignore
@@ -108,7 +110,7 @@ pub struct ZoomSlider {
     min: f32,
     max: f32,
     label: Option<SharedString>,
-    on_change: Option<Rc<dyn Fn(&f32, &mut Window, &mut App) + 'static>>,
+    on_change: Option<ScaleHandler>,
 }
 
 impl ZoomSlider {

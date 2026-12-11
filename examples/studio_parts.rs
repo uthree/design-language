@@ -100,7 +100,16 @@ struct Parts {
 }
 
 /// Sample versions: title, when, detail, note, changes since.
-const VERSIONS: [(&str, &str, &str, Option<&str>, &[&str]); 4] = [
+/// A version: name, when, detail, note and the changes since.
+type Version = (
+    &'static str,
+    &'static str,
+    &'static str,
+    Option<&'static str>,
+    &'static [&'static str],
+);
+
+const VERSIONS: [Version; 4] = [
     (
         "Before the agent's request",
         "4 min ago",

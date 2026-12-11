@@ -562,6 +562,8 @@ impl RenderOnce for StatusDot {
     }
 }
 
+type ResetHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+
 /// A mode that is on, shown only while it is, which a press turns off: "MIDI +1 oct", "Voice
 /// input", "Loop". It reads as a [`Badge`] with a close mark, and the press puts things back to
 /// normal at once, with nothing to confirm.
@@ -579,7 +581,7 @@ pub struct ModeChip {
     tone: Tone,
     icon: Option<IconName>,
     tooltip: Option<SharedString>,
-    on_reset: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
+    on_reset: Option<ResetHandler>,
 }
 
 impl ModeChip {
