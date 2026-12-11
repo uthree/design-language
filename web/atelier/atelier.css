@@ -3606,3 +3606,43 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
 }
 
 .at-update-notice .at-spinner { width: 12px; height: 12px; }
+
+/* AgentPanel::centred: an empty conversation puts the composer in the middle of the panel, under
+   an optional heading, with suggestions or notices below; the first message moves it back to
+   the foot. The heading says what the conversation is for, never a greeting. */
+.at-agent-start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--at-space-lg);
+  min-height: 0;
+  padding: var(--at-space-xl) var(--at-space-lg);
+}
+
+.at-agent-start__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--at-space-xs);
+  text-align: center;
+}
+
+.at-agent-start__heading p {
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-agent-start > .at-composer {
+  width: 100%;
+  max-width: 640px;
+}
+
+.at-agent-start__below {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--at-space-sm);
+}

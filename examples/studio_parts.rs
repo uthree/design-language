@@ -7,11 +7,12 @@
 
 mod common;
 
+use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
 use atelier::{
     ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, Divider,
-    DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, Scrollbar,
-    SectionHeader, ServiceRow, TextColor, TextSize, TitleBar, Tone, UpdateNotice, UpdateState,
-    VersionList, VersionRow, WindowFrame,
+    DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, ProviderLogo,
+    Scrollbar, SectionHeader, ServiceRow, TextColor, TextSize, TitleBar, Tone, UpdateNotice,
+    UpdateState, VersionList, VersionRow, WindowFrame,
 };
 use common::Themed;
 use gpui::{
@@ -23,6 +24,8 @@ struct Parts {
     choice: (Direction, Appearance),
     /// The one section to show, when `--only` names it.
     only: Option<&'static str>,
+    /// Whether the conversation in the agent panel has its first message.
+    started: bool,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -316,6 +319,75 @@ impl Parts {
             .into_any_element()
     }
 
+    fn conversation_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let started = self.started;
+        let mut panel = AgentPanel::new("workshop", "Song workshop")
+            .logo(ProviderLogo::Anthropic)
+            .action(
+                Button::icon_only("new-chat", IconName::Plus)
+                    .tooltip("New conversation")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.started = false;
+                        cx.notify();
+                    })),
+            )
+            .centred(!started)
+            .heading("Arrange this song")
+            .hint("Describe the change; the agent edits the tracks and you approve each step.")
+            .empty_state(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .justify_center()
+                    .gap(theme.spacing.sm)
+                    .child(
+                        SuggestionChip::new("s-1", "Lift the chorus").on_click(cx.listener(
+                            |this, _, _, cx| {
+                                this.started = true;
+                                cx.notify();
+                            },
+                        )),
+                    )
+                    .child(
+                        SuggestionChip::new("s-2", "Add a bass line").on_click(cx.listener(
+                            |this, _, _, cx| {
+                                this.started = true;
+                                cx.notify();
+                            },
+                        )),
+                    )
+                    .child(SuggestionChip::new("s-3", "Make it 30 s shorter").on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.started = true;
+                            cx.notify();
+                        }),
+                    )),
+            )
+            .composer(
+                Composer::new("composer")
+                    .placeholder("Describe a change…")
+                    .model("Claude Opus 5.5")
+                    .model_logo(ProviderLogo::Anthropic)
+                    .on_send(cx.listener(|this, _, _, cx| {
+                        this.started = true;
+                        cx.notify();
+                    })),
+            );
+        if started {
+            panel = panel.entry(UserMessage::new("Lift the chorus.").id("m-1"));
+        }
+        div()
+            .w(px(620.))
+            .h(px(440.))
+            .rounded(theme.shape.radius_md)
+            .overflow_hidden()
+            .border_1()
+            .border_color(theme.colors.border)
+            .child(panel)
+            .into_any_element()
+    }
+
     fn services_demo(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let running = self.engine_running;
@@ -472,6 +544,7 @@ impl Render for Parts {
         let history = self.history_demo(cx);
         let drops = self.drop_demo(cx);
         let services = self.services_demo(cx);
+        let conversation = self.conversation_demo(cx);
         let banners = div()
             .flex()
             .flex_col()
@@ -526,6 +599,7 @@ impl Render for Parts {
                             ("Banners", banners.into_any_element()),
                             ("Dropping files", drops.into_any_element()),
                             ("Outside programs", services.into_any_element()),
+                            ("Empty conversation", conversation),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -565,5 +639,6 @@ fn main() {
         engine_running: true,
         engine_path: Some("/opt/voicevox_engine/linux-cpu/run"),
         update: UpdateState::Available,
+        started: false,
     })
 }

@@ -90,6 +90,7 @@ Class names follow the Rust components, and modifiers follow their builders:
 | `TitleBar`, `Toolbar`, `Sidebar`, `StatusBar` | `.at-title-bar`, `.at-toolbar`, `.at-sidebar`, `.at-status-bar`, each with `.at-chrome` |
 | `TitleBar::app_icon` | `<img class="at-title-bar__icon" src="…/icon-small.svg" alt="">`, first in the leading `.at-title-bar__side`; hidden on macOS (`data-platform="mac"`, set by `atelier.js`) |
 | `Composer`, `ContextChip`, user and assistant messages | `.at-composer`, `.at-context-chip`, `.at-user-message`, `.at-assistant-message` |
+| `AgentPanel::centred`, `heading`, `hint` (an empty conversation) | `.at-agent-start` holding `.at-agent-start__heading`, the `.at-composer` and `.at-agent-start__below` |
 | `Dialog`, `ApprovalDialog` (`Decision`) | `openDialog({ title, body, icon, tone, content, actions })` and `approvalDialog({ title, body, command, allowLabel, destructive, offerAlways, reviewing })` from `atelier.js`, resolving with the answer; `dialog.at-dialog` with `::backdrop` in `--at-scrim` |
 | `PermissionPicker`, `PermissionMode` | `permissionPicker(element, { mode, modes, labels })`, firing `atelier:permission`; `PERMISSION_MODES` |
 | `AgentActivity`, `AgentPhase` | `activity(element, { phase, detail, progress, elapsed, rate, tokens, context, labels })`; `.at-activity`; `AGENT_PHASES` |

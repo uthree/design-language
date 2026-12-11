@@ -61,6 +61,11 @@ chat.update(cx, |chat, cx| {
 AgentPanel::new("agent", title).status(status).chat(chat.clone()).composer(composer)
 ```
 
+- **An empty conversation centres the composer**: `.centred(conversation_is_empty)` stands it in
+  the middle of the panel, under `.heading("Arrange this song")` and `.hint(..)` if given, with
+  the empty state (suggestions, a loading or error notice) below it. Pass `false` from the first
+  message on and it moves to the foot. The heading says what the conversation is for, never a
+  greeting. Web: `.at-agent-start` with `.at-agent-start__heading` and `__below`.
 - It **follows the end while the person is there** and stays put once they scroll up; what
   arrives meanwhile is counted on a "jump to latest" button (`Strings::new_messages`). Call
   `jump_to_latest` when the person sends, so they see the answer.

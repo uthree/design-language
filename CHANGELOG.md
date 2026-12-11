@@ -14,6 +14,24 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: an empty conversation
+
+### Added
+
+- `AgentPanel::centred(empty)`: while the conversation has no messages the composer stands in
+  the middle of the panel, under `AgentPanel::heading` and `hint` if given, with the empty state
+  below; the first message moves it back to the foot. The heading says what the conversation is
+  for, not a greeting.
+
+### Workarounds you can delete
+
+- A layout of your own that moves the composer between the middle and the foot (Auris:
+  `ui/song_workshop.rs`'s empty-conversation branch with its greeting).
+
+### Web
+
+- `.at-agent-start`, `.at-agent-start__heading`, `.at-agent-start__below`.
+
 ## Unreleased: outside programs
 
 ### Added

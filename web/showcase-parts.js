@@ -211,3 +211,45 @@ card("Outside programs", (section) => {
   hydrate(frame);
   section.append(frame);
 });
+
+// AgentPanel::centred: the composer stands in the middle until the first message.
+card("Empty conversation", (section) => {
+  const frame = document.createElement("div");
+  frame.className = "studio-history";
+  frame.style.cssText = "display: flex; flex-direction: column; height: 380px";
+  const composer = `
+    <div class="at-composer">
+      <textarea rows="2" placeholder="Describe a change…"></textarea>
+      <div class="at-composer__bar">
+        <button class="at-button at-button--ghost at-button--sm"><span data-icon="logo-anthropic"></span>Claude Opus 5.5</button>
+        <span class="at-spacer"></span>
+        <button class="at-button at-button--primary at-button--icon at-composer__send" data-tooltip="Send"><span data-icon="arrow-up"></span></button>
+      </div>
+    </div>`;
+  const empty = () => {
+    frame.innerHTML = `
+      <div class="at-agent-start">
+        <div class="at-agent-start__heading">
+          <h2 class="at-title">Arrange this song</h2>
+          <p>Describe the change; the agent edits the tracks and you approve each step.</p>
+        </div>
+        ${composer}
+        <div class="at-agent-start__below">
+          <button class="at-button at-button--sm">Lift the chorus</button>
+          <button class="at-button at-button--sm">Add a bass line</button>
+          <button class="at-button at-button--sm">Make it 30 s shorter</button>
+        </div>
+      </div>`;
+    frame.querySelectorAll(".at-agent-start__below .at-button").forEach((b) => b.addEventListener("click", () => started(b.textContent)));
+    hydrate(frame);
+  };
+  const started = (text) => {
+    frame.innerHTML = `
+      <div class="at-transcript" style="flex: 1; width: 100%; box-sizing: border-box; padding: var(--at-space-lg)"><div class="at-message at-message--user"><div class="at-user-message"></div></div></div>
+      <div style="padding: 0 var(--at-space-sm) var(--at-space-sm)">${composer}</div>`;
+    frame.querySelector(".at-user-message").textContent = text;
+    hydrate(frame);
+  };
+  empty();
+  section.append(frame);
+});
