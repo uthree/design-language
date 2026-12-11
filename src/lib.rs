@@ -39,6 +39,7 @@ mod color;
 mod controls;
 mod dialog;
 mod display;
+mod drop;
 pub mod emoji;
 mod focus;
 mod follow;
@@ -83,6 +84,7 @@ pub use dialog::{DIALOG_CONTEXT, Dialog};
 pub use display::{
     Avatar, AvatarKind, Badge, Divider, Kbd, LevelMeter, METER_FLOOR_DB, Spinner, StatusDot, Tone,
 };
+pub use drop::{DropZone, DroppedFiles, sort_dropped};
 pub use focus::{
     CONTROL_CONTEXT, FocusNext, FocusPrevious, LIST_CONTEXT, SelectFirst, SelectLast, SelectNext,
     SelectPrevious, StepBackward, StepForward, StepToEnd, StepToStart, TRACK_CONTEXT,

@@ -158,6 +158,8 @@ check warn 'struct ContextMenu\b' \
     "a menu of your own that opens at a point: atelier::ContextMenu positions it inside the window, moves focus with the arrows and closes on Escape, a press outside or a chosen row."
 check warn 'fn scrollbar_(thumb|dragged|pressed)\b|SCROLLBAR_THICKNESS: *Pixels' \
     "a scrollbar of your own: atelier::Scrollbar::vertical(id, &scroll_handle) draws it from the panel's ScrollHandle, with the same arithmetic exported as scrollbar_thumb / scrollbar_dragged / scrollbar_paged."
+check warn 'drag_over::<(gpui::)?ExternalPaths>' \
+    "a drop target of your own: atelier::DropZone lights only for files it reads (accepts), keeps its border so nothing moves, and hands on_drop the accepted and rejected paths."
 
 # Theme.
 check error 'has_global::<atelier::Theme>' \

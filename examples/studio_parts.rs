@@ -8,9 +8,9 @@
 mod common;
 
 use atelier::{
-    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, IconName, Label,
-    ListItem, MenuItem, Scrollbar, SectionHeader, TextColor, TextSize, TitleBar, Tone, VersionList,
-    VersionRow, WindowFrame,
+    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, DropZone,
+    DroppedFiles, IconName, Label, ListItem, MenuItem, Scrollbar, SectionHeader, TextColor,
+    TextSize, TitleBar, Tone, VersionList, VersionRow, WindowFrame,
 };
 use common::Themed;
 use gpui::{
@@ -34,6 +34,9 @@ struct Parts {
     version: Option<usize>,
     hearing: Option<usize>,
     undone: bool,
+    /// The drum pads made from dropped files, and what the last drop said.
+    pads: Vec<String>,
+    dropped: String,
 }
 
 /// Sample versions: title, when, detail, note, changes since.
@@ -249,6 +252,62 @@ impl Parts {
             .into_any_element()
     }
 
+    fn add_dropped(&mut self, dropped: &DroppedFiles, cx: &mut Context<Self>) {
+        for path in &dropped.accepted {
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned());
+            self.pads.extend(name);
+        }
+        self.dropped = match dropped.rejected.len() {
+            0 => format!("Added {} pads.", dropped.accepted.len()),
+            n => format!("Added {}; {} not audio.", dropped.accepted.len(), n),
+        };
+        cx.notify();
+    }
+
+    fn drop_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let rows = self.pads.iter().enumerate().map(|(index, pad)| {
+            ListItem::new(("pad", index), pad.clone()).icon(IconName::Waveform)
+        });
+        div()
+            .flex()
+            .gap(theme.spacing.lg)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .w(px(300.))
+                    .child(
+                        DropZone::new("pads")
+                            .accepts(["wav", "flac", "aiff"])
+                            .p(px(4.))
+                            .on_drop(cx.listener(|this, dropped: &DroppedFiles, _, cx| {
+                                this.add_dropped(dropped, cx)
+                            }))
+                            .children(rows),
+                    )
+                    .child(
+                        Label::new(self.dropped.clone())
+                            .size(TextSize::Small)
+                            .color(TextColor::Muted),
+                    ),
+            )
+            .child(
+                div().w(px(300.)).child(
+                    DropZone::new("new-kit")
+                        .accepts(["wav", "flac", "aiff"])
+                        .hint("Drop audio files to start a kit")
+                        .on_drop(cx.listener(|this, dropped: &DroppedFiles, _, cx| {
+                            this.add_dropped(dropped, cx)
+                        })),
+                ),
+            )
+            .into_any_element()
+    }
+
     fn context_menu(&self, cx: &mut Context<Self>) -> Option<ContextMenu> {
         let at = self.menu_at?;
         let say = |what: &'static str| {
@@ -312,6 +371,7 @@ impl Render for Parts {
         let menu = self.menu_demo(cx);
         let scroll = self.scroll_demo(cx);
         let history = self.history_demo(cx);
+        let drops = self.drop_demo(cx);
         let banners = div()
             .flex()
             .flex_col()
@@ -361,7 +421,8 @@ impl Render for Parts {
                     .child(Self::section("Context menu", menu, cx))
                     .child(Self::section("Scrollbar", scroll, cx))
                     .child(Self::section("Version history", history, cx))
-                    .child(Self::section("Banners", banners, cx)),
+                    .child(Self::section("Banners", banners, cx))
+                    .child(Self::section("Dropping files", drops, cx)),
             )
             .children(self.context_menu(cx))
     }
@@ -379,5 +440,11 @@ fn main() {
         version: Some(1),
         hearing: Some(1),
         undone: true,
+        pads: vec![
+            "Kick.wav".into(),
+            "Snare.wav".into(),
+            "Hat closed.wav".into(),
+        ],
+        dropped: "Drag audio files from the desktop onto the pads.".into(),
     })
 }

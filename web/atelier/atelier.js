@@ -2932,3 +2932,51 @@ export function banner({ message, tone = "neutral", icon: iconName, actions = []
   }
   return root;
 }
+
+/// A region that takes files dragged in from the desktop, as `DropZone` is in gpui:
+/// `dropZone(element, { accepts: ["wav", "flac"], hint, onDrop({ accepted, rejected }) })`.
+/// While files are dragged over it the element carries `data-over` and lights; a browser cannot
+/// read a dragged file's name before the drop, so the split by extension happens on drop (a Tauri
+/// app knows the paths from its `drag-enter` event and can set `data-refused` itself). Returns a
+/// function that unhooks it.
+export function dropZone(root, { accepts = [], hint, onDrop } = {}) {
+  root.classList.add("at-drop-zone");
+  if (hint) root.dataset.hint = hint;
+  const reads = (name) => {
+    if (!accepts.length) return true;
+    const extension = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+    return accepts.some((accepted) => accepted.replace(/^\./, "").toLowerCase() === extension);
+  };
+  let depth = 0;
+  const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+  const enter = (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth += 1;
+    root.dataset.over = "";
+  };
+  const over = (event) => {
+    if (hasFiles(event)) event.preventDefault();
+  };
+  const leave = () => {
+    depth = Math.max(0, depth - 1);
+    if (!depth) delete root.dataset.over;
+  };
+  const drop = (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth = 0;
+    delete root.dataset.over;
+    const files = [...event.dataTransfer.files];
+    const accepted = files.filter((file) => reads(file.name));
+    const rejected = files.filter((file) => !reads(file.name));
+    onDrop?.({ accepted, rejected });
+    root.dispatchEvent(new CustomEvent("atelier:drop", { bubbles: true, detail: { accepted, rejected } }));
+  };
+  const events = { dragenter: enter, dragover: over, dragleave: leave, drop };
+  for (const [name, handler] of Object.entries(events)) root.addEventListener(name, handler);
+  return () => {
+    for (const [name, handler] of Object.entries(events)) root.removeEventListener(name, handler);
+    root.classList.remove("at-drop-zone");
+  };
+}

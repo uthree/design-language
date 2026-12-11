@@ -3436,3 +3436,38 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
 .at-banner .at-button {
   color: var(--at-text);
 }
+
+/* DropZone: a region that takes files from the desktop. The border is always there, so nothing
+   moves when a drag arrives; an empty zone shows its hint in a dashed box. */
+.at-drop-zone {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid transparent;
+  border-radius: var(--at-radius-md);
+}
+
+.at-drop-zone:empty {
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  border-style: dashed;
+  border-color: var(--at-border-strong);
+}
+
+.at-drop-zone:empty::before {
+  content: attr(data-hint);
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-drop-zone[data-over]:not([data-refused]) {
+  border-color: var(--at-accent);
+  background: var(--at-accent-wash);
+}
+
+.at-drop-zone--ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  pointer-events: none;
+}

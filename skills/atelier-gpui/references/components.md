@@ -515,6 +515,17 @@ with the whole text in a tooltip. Pressing one never drags the node; it selects 
 `InlineEdit` over `book.get(&NodeCanvas::comment_key(node, index), window)` with a multiline
 `TextInput`, then write the text back with `update_node` (`examples/node_editor.rs` does).
 
+## Dropping files
+
+Files dragged in from the desktop land on a `DropZone`: `DropZone::new(id).accepts(["wav",
+"flac"]).on_drop(cx.listener(|this, dropped: &DroppedFiles, _, cx| ..)).children(rows)`. Its
+border lights while a drag holding a file it reads is over it and stays dark otherwise, so a
+folder or a PDF says beforehand that it will not be taken; `dropped.rejected` lets you say why
+after. Without children it is a dashed box showing `.hint("Drop audio files to start a kit")`.
+`.ring()` lays it over a whole `relative()` window or panel: put it last. A drop on a row that
+replaces that row's file is a `DropZone` around the row. `sort_dropped(paths, accepts)` is the
+split by extension it uses.
+
 ## Version history
 
 A document's past is a `VersionList` of `VersionRow`s: `VersionList::new(id).section("Undone

@@ -14,6 +14,25 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: drop targets
+
+### Added
+
+- `DropZone`: a region that takes files dragged in from the desktop. It reads files by
+  extension (`accepts`), lights its border only while a drag holding one it reads is over it,
+  and calls `on_drop` with `DroppedFiles { accepted, rejected }`. `hint` draws an empty zone as a
+  dashed box; `ring` lays it over a whole window or panel. `sort_dropped` is the split it uses.
+
+### Workarounds you can delete
+
+- A window-wide drop ring, `drag_over::<ExternalPaths>` styles and a split of dropped paths by
+  extension (Auris: `ui/root.rs`'s `render_drop_ring`, `ui/drop.rs`'s `sort_dropped`, the drum
+  pads' list and row drops).
+
+### Web
+
+- `dropZone(element, { accepts, hint, onDrop })`, `.at-drop-zone`.
+
 ## Unreleased: banners
 
 ### Added

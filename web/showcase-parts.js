@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, hydrate, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, dropZone, hydrate, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -132,4 +132,29 @@ card("Banners", (section) => {
     banner({ message: "Opened read-only: another window is editing this song." }),
   );
   section.append(frame);
+});
+
+// DropZone: drop audio files on the pads, or on the empty box to start a kit.
+card("Dropping files", (section) => {
+  const said = document.createElement("p");
+  said.className = "at-muted";
+  said.textContent = "Drag audio files from the desktop onto the pads.";
+  const pads = document.createElement("div");
+  const empty = document.createElement("div");
+  const addPad = (name) => {
+    const row = document.createElement("div");
+    row.className = "at-list-item";
+    row.innerHTML = `<span data-icon="waveform"></span>`;
+    row.append(name);
+    pads.append(row);
+    hydrate(row);
+  };
+  ["Kick.wav", "Snare.wav", "Hat closed.wav"].forEach(addPad);
+  const onDrop = ({ accepted, rejected }) => {
+    accepted.forEach((file) => addPad(file.name));
+    said.textContent = rejected.length ? `Added ${accepted.length}; ${rejected.length} not audio.` : `Added ${accepted.length} pads.`;
+  };
+  dropZone(pads, { accepts: ["wav", "flac", "aiff"], onDrop });
+  dropZone(empty, { accepts: ["wav", "flac", "aiff"], hint: "Drop audio files to start a kit", onDrop });
+  section.append(pads, said, empty);
 });
