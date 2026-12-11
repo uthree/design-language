@@ -31,6 +31,7 @@
 pub use atelier_agents as agents;
 pub use gpui;
 
+mod addable;
 pub mod agent;
 pub mod ambient;
 mod backdrop;
@@ -39,13 +40,16 @@ mod color;
 mod controls;
 mod dialog;
 mod display;
+mod drop;
 pub mod emoji;
 mod focus;
 mod follow;
 mod form;
 mod frame;
+pub mod gestures;
 mod gpu;
 pub mod graph;
+mod history;
 mod icon;
 mod inline_edit;
 mod input;
@@ -54,13 +58,17 @@ mod layout;
 mod log_view;
 mod markdown;
 mod media;
+mod menu;
 pub mod metal;
 pub mod motion;
 mod overlay;
 pub mod plot;
 mod preferences;
 mod progress;
+mod rating;
+mod scrollbar;
 mod selectable;
+mod service;
 mod stat;
 mod strings;
 mod table;
@@ -71,23 +79,31 @@ pub mod viz;
 pub mod web;
 mod window;
 
+pub use addable::AddableGroup;
 pub use ambient::{Ambience, AmbientBackdrop};
 pub use backdrop::BackdropPalette;
 pub use button::{Button, ButtonVariant, ControlSize, CopyButton, binding_label};
 pub use color::{ColorPicker, ColorSwatch, Hsv, HsvChannel, hex, parse_hex};
 pub use controls::{Checkbox, Knob, Segment, SegmentedControl, Slider, Switch, TextField};
-pub use dialog::{DIALOG_CONTEXT, Dialog};
+pub use dialog::{DIALOG_CONTEXT, Dialog, DialogItem};
 pub use display::{
-    Avatar, AvatarKind, Badge, Divider, Kbd, LevelMeter, METER_FLOOR_DB, Spinner, StatusDot, Tone,
+    Avatar, AvatarKind, Badge, Divider, Kbd, LevelMeter, METER_FLOOR_DB, ModeChip, Spinner,
+    StatusDot, Tone,
 };
+pub use drop::{DropZone, DroppedFiles, sort_dropped};
 pub use focus::{
     CONTROL_CONTEXT, FocusNext, FocusPrevious, LIST_CONTEXT, SelectFirst, SelectLast, SelectNext,
     SelectPrevious, StepBackward, StepForward, StepToEnd, StepToStart, TRACK_CONTEXT,
     focus_visible, set_focus_visible, tab_navigation,
 };
 pub use follow::{BackToPlayhead, Follow, PlayheadSide};
-pub use form::{FormField, FormGroup, LabelPlacement, StatusBar};
+pub use form::{Banner, FormField, FormGroup, LabelPlacement, StatusBar};
 pub use frame::{TitleBar, WindowFrame, custom_frame, title_bar_icon_size};
+pub use gestures::{
+    DRAG_THRESHOLD, TileGrid, WheelIntent, ZoomSlider, past_drag_threshold, wheel_intent,
+    zoom_factor,
+};
+pub use history::{VersionList, VersionRow};
 pub use icon::{Assets, Icon, IconName, IconSource, ProviderLogo};
 pub use inline_edit::{InlineEdit, SpotBook};
 pub use input::{
@@ -101,6 +117,7 @@ pub use layout::{
 pub use log_view::{LogLevel, LogLine, LogView};
 pub use markdown::Markdown;
 pub use media::AudioPlayer;
+pub use menu::{ContextMenu, MENU_CONTEXT};
 pub use metal::MetalBackdrop;
 pub use motion::{Measure, Morph, Motion};
 pub use overlay::{Completion, Completions, MenuItem, Popover, Tooltip, menu_separator};
@@ -112,10 +129,15 @@ pub use progress::{
     ProgressBar, ProgressRing, Skeleton, StepList, StepState, TaskProgress, TaskState,
     skeleton_paragraph,
 };
+pub use rating::{Rating, rating_after_press};
+pub use scrollbar::{
+    SCROLLBAR_THICKNESS, Scrollbar, scrollbar_dragged, scrollbar_paged, scrollbar_thumb,
+};
 pub use selectable::{
     BLOCK_SEPARATOR, CopySelection, LINE_SEPARATOR, LinkHandler, SELECTABLE_CONTEXT, SelectAll,
     SelectableText, SelectionScope,
 };
+pub use service::{PathField, ServiceRow, UpdateNotice, UpdateState, path_tail};
 pub use stat::Stat;
 pub use strings::{ActiveStrings, Strings};
 pub use table::{Column, ColumnWidth, RowMark, Table, TableCell, TableRow};
@@ -146,9 +168,9 @@ pub fn init(cx: &mut gpui::App, theme: Theme) {
 pub mod prelude {
     pub use crate::{
         ActiveStrings, ActiveTheme, Appearance, Assets, Avatar, Badge, Button, ButtonVariant, Card,
-        Checkbox, ControlSize, Dialog, Direction, Divider, EmptyState, FormField, FormGroup, Icon,
-        IconName, Label, ListItem, MenuItem, Popover, SectionHeader, Sidebar, Slider, Spinner,
-        StatusBar, Strings, Switch, Tabs, TextColor, TextField, TextInput, TextInputEvent,
-        TextSize, Theme, TitleBar, Tone, Toolbar, Tooltip, WindowFrame,
+        Checkbox, ContextMenu, ControlSize, Dialog, Direction, Divider, EmptyState, FormField,
+        FormGroup, Icon, IconName, Label, ListItem, MenuItem, Popover, SectionHeader, Sidebar,
+        Slider, Spinner, StatusBar, Strings, Switch, Tabs, TextColor, TextField, TextInput,
+        TextInputEvent, TextSize, Theme, TitleBar, Tone, Toolbar, Tooltip, WindowFrame,
     };
 }

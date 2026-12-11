@@ -153,6 +153,20 @@ check error 'Claim[A-Za-z]*Activation' \
 check warn 'KeyBinding::new\("(space|enter)",[^)]*None\)' \
     "a global single-key shortcut. It already yields to focused Atelier controls; scope it with Some(\"!AtelierControl\") if it must also stay out of your own focusable views."
 
+# Menus, scrolling and other parts taken from Auris (December 2026).
+check warn 'struct ContextMenu\b' \
+    "a menu of your own that opens at a point: atelier::ContextMenu positions it inside the window, moves focus with the arrows and closes on Escape, a press outside or a chosen row."
+check warn 'fn scrollbar_(thumb|dragged|pressed)\b|SCROLLBAR_THICKNESS: *Pixels' \
+    "a scrollbar of your own: atelier::Scrollbar::vertical(id, &scroll_handle) draws it from the panel's ScrollHandle, with the same arithmetic exported as scrollbar_thumb / scrollbar_dragged / scrollbar_paged."
+check warn 'drag_over::<(gpui::)?ExternalPaths>' \
+    "a drop target of your own: atelier::DropZone lights only for files it reads (accepts), keeps its border so nothing moves, and hands on_drop the accepted and rejected paths."
+check warn 'fn [a-z_]*_(provider|engine|service|program)_(row|status)\b' \
+    "a row of your own for an outside program: atelier::ServiceRow lays out its name, state dot, version, actions and problems; PathField holds its executable path and UpdateNotice offers a newer version."
+check warn 'fn wheel_(action|zoom_factor)\b|const DRAG_THRESHOLD: *Pixels' \
+    "wheel and drag rules of your own: atelier::gestures has wheel_intent, zoom_factor (ignores stationary trackpad events), DRAG_THRESHOLD and past_drag_threshold."
+check warn 'fn (paint_chroma_wheel|chroma_cell|heat_image)\b' \
+    "a chromagram or spectrogram picture of your own: atelier::viz::ChromaWheel draws the face, and viz::Spectrogram with a SpectrogramHistory paints the scrolling picture as one image."
+
 # Theme.
 check error 'has_global::<atelier::Theme>' \
     "atelier::init may be called again (it binds keys only once), and Theme::install switches themes; no need to check which one to call."

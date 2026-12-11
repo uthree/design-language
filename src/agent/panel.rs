@@ -16,6 +16,9 @@ use crate::strings::ActiveStrings;
 use crate::text::{Label, TextColor, TextSize};
 use crate::theme::ActiveTheme;
 
+/// How wide the composer stands in an empty conversation.
+const CENTRED_WIDTH: f32 = 640.;
+
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
 /// The side panel: a header with the conversation's title and status, a scrolling transcript,
@@ -35,6 +38,9 @@ pub struct AgentPanel {
     chat: Option<AnyElement>,
     composer: Option<AnyElement>,
     empty: Option<AnyElement>,
+    centred: bool,
+    heading: Option<SharedString>,
+    hint: Option<SharedString>,
     on_close: Option<ClickHandler>,
 }
 
@@ -52,6 +58,9 @@ impl AgentPanel {
             chat: None,
             composer: None,
             empty: None,
+            centred: false,
+            heading: None,
+            hint: None,
             on_close: None,
         }
     }
@@ -95,9 +104,33 @@ impl AgentPanel {
         self
     }
 
-    /// What to show when the transcript is empty: a greeting and suggestions.
+    /// What to show when the transcript is empty: suggestions, or a notice while it loads.
     pub fn empty_state(mut self, empty: impl IntoElement) -> Self {
         self.empty = Some(empty.into_any_element());
+        self
+    }
+
+    /// Say the conversation has no messages yet: the composer stands in the middle of the panel,
+    /// under [`AgentPanel::heading`] if there is one, with the empty state (suggestions, a
+    /// loading or error notice) below it. Pass `false` once the first message is sent and the
+    /// composer goes back to the foot of the transcript.
+    ///
+    /// Only the application knows when a [`super::ChatView`] is empty, so this is not inferred.
+    pub fn centred(mut self, empty: bool) -> Self {
+        self.centred = empty;
+        self
+    }
+
+    /// A heading over the centred composer: what this conversation is for ("Arrange this
+    /// song"), never a greeting. Shown only while [`AgentPanel::centred`].
+    pub fn heading(mut self, heading: impl Into<SharedString>) -> Self {
+        self.heading = Some(heading.into());
+        self
+    }
+
+    /// A line under the heading: what the agent can do here.
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
         self
     }
 
@@ -133,6 +166,38 @@ impl RenderOnce for AgentPanel {
             status = status.detail(detail);
         }
         let empty = self.transcript.is_empty();
+        // An empty conversation is a question waiting to be asked: the composer stands in the
+        // middle, under its heading, and the transcript's place (with the empty state) is below.
+        let centred = self.centred;
+        let heading = (centred && (self.heading.is_some() || self.hint.is_some())).then(|| {
+            div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .text_center()
+                .gap(theme.spacing.xs)
+                .px(theme.spacing.lg)
+                .pb(theme.spacing.lg)
+                .children(
+                    self.heading
+                        .map(|heading| Label::new(heading).size(TextSize::XLarge).heading_weight()),
+                )
+                .children(self.hint.map(|hint| {
+                    Label::new(hint)
+                        .size(TextSize::Small)
+                        .color(TextColor::Muted)
+                }))
+        });
+        let mut composer = self.composer;
+        let centred_composer = centred.then(|| composer.take()).flatten().map(|composer| {
+            div()
+                .flex_none()
+                .w_full()
+                .max_w(px(CENTRED_WIDTH))
+                .mx_auto()
+                .px(theme.spacing.lg)
+                .child(composer)
+        });
 
         div()
             .id(self.id.clone())
@@ -206,6 +271,12 @@ impl RenderOnce for AgentPanel {
                         )),
                 )
             })
+            .when(centred, |panel| {
+                panel
+                    .child(div().flex_1().min_h(theme.spacing.xl))
+                    .children(heading)
+                    .children(centred_composer)
+            })
             .map(|panel| match self.chat {
                 Some(chat) => panel.child(div().flex().flex_col().flex_1().min_h_0().child(chat)),
                 None => panel.child(
@@ -223,7 +294,7 @@ impl RenderOnce for AgentPanel {
                         .when(empty, |body| body.children(self.empty)),
                 ),
             })
-            .children(self.composer.map(|composer| {
+            .children(composer.map(|composer| {
                 div()
                     .flex_none()
                     .px(theme.spacing.sm)

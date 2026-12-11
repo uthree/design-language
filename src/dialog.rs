@@ -4,12 +4,13 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    ParentElement, Pixels, RenderOnce, SharedString, Styled, Window, anchored, deferred, div,
-    point, prelude::FluentBuilder, px,
+    ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window,
+    anchored, deferred, div, point, prelude::FluentBuilder, px,
 };
 
 use crate::display::Tone;
 use crate::focus::{own_handle, selector};
+use crate::form::FormField;
 use crate::icon::{Icon, IconName};
 use crate::motion::appear;
 use crate::text::{Label, TextColor, TextSize};
@@ -36,6 +37,9 @@ pub struct Dialog {
     title: SharedString,
     icon: Option<(IconName, Tone)>,
     body: Option<SharedString>,
+    items: Vec<DialogItem>,
+    field: Option<(SharedString, AnyElement)>,
+    error: Option<SharedString>,
     content: Vec<AnyElement>,
     actions: Vec<AnyElement>,
     leading: Vec<AnyElement>,
@@ -52,6 +56,9 @@ impl Dialog {
             title: title.into(),
             icon: None,
             body: None,
+            items: Vec::new(),
+            field: None,
+            error: None,
             content: Vec::new(),
             actions: Vec::new(),
             leading: Vec::new(),
@@ -71,6 +78,34 @@ impl Dialog {
     /// What the title cannot say: scope, and whether it can be undone.
     pub fn body(mut self, body: impl Into<SharedString>) -> Self {
         self.body = Some(body.into());
+        self
+    }
+
+    /// One line of a list under the body: a part with no sound, a file that is missing. The
+    /// list scrolls once it is taller than about eight lines, so a long one never pushes the
+    /// actions off the window.
+    pub fn item(mut self, item: impl Into<DialogItem>) -> Self {
+        self.items.push(item.into());
+        self
+    }
+
+    /// Several lines of the list; see [`Dialog::item`].
+    pub fn items(mut self, items: impl IntoIterator<Item = impl Into<DialogItem>>) -> Self {
+        self.items.extend(items.into_iter().map(Into::into));
+        self
+    }
+
+    /// A labelled field the answer is typed into, usually a [`crate::TextInput`] entity: a name
+    /// for a version, a new title. Focus it with [`Dialog::initial_focus`].
+    pub fn field(mut self, label: impl Into<SharedString>, field: impl IntoElement) -> Self {
+        self.field = Some((label.into(), field.into_any_element()));
+        self
+    }
+
+    /// What is wrong with what was typed ("A version is already called “Mix 2”"), under the
+    /// field. Keep the dialog open and show this instead of closing it on a bad answer.
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        self.error = Some(error.into());
         self
     }
 
@@ -159,6 +194,58 @@ impl RenderOnce for Dialog {
                 .child(div().flex_1())
                 .children(self.actions)
         });
+        let list = (!self.items.is_empty()).then(|| {
+            div()
+                .id((self.id.clone(), "items"))
+                .flex()
+                .flex_col()
+                .max_h(px(220.))
+                .overflow_y_scroll()
+                .py(theme.spacing.xs)
+                .rounded(theme.shape.radius_md)
+                .bg(colors.sunken)
+                .border_1()
+                .border_color(colors.border)
+                .children(self.items.into_iter().map(|item| {
+                    let mark = match item.tone {
+                        Tone::Neutral => colors.text_faint,
+                        tone => tone.colors(theme).0,
+                    };
+                    div()
+                        .flex()
+                        .items_start()
+                        .gap(theme.spacing.sm)
+                        .px(theme.spacing.md)
+                        .py(px(3.))
+                        .child(
+                            div()
+                                .flex_none()
+                                .mt(px(6.))
+                                .size(px(6.))
+                                .rounded(px(3.))
+                                .bg(mark),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .min_w_0()
+                                .child(Label::new(item.text).size(TextSize::Small))
+                                .children(item.detail.map(|detail| {
+                                    Label::new(detail)
+                                        .size(TextSize::XSmall)
+                                        .color(TextColor::Faint)
+                                })),
+                        )
+                }))
+        });
+        let field = self.field.map(|(label, field)| {
+            let mut form = FormField::new(label).child(field);
+            if let Some(error) = self.error.clone() {
+                form = form.error(error);
+            }
+            form
+        });
         let card = div()
             .id((self.id.clone(), "card"))
             .track_focus(&own)
@@ -184,6 +271,8 @@ impl RenderOnce for Dialog {
                     .size(TextSize::Small)
                     .color(TextColor::Muted)
             }))
+            .children(list)
+            .children(field)
             .children(self.content)
             .children(footer);
         let card = appear(card, (self.id.clone(), "appear"), cx, |card, delta| {
@@ -215,5 +304,43 @@ impl RenderOnce for Dialog {
             })
             .child(card);
         deferred(anchored().position(point(px(0.), px(0.))).child(scrim)).with_priority(2)
+    }
+}
+
+/// One line of a [`Dialog`]'s list: what it is, an optional second line, and a tone for its
+/// mark ([`Tone::Warning`] for a part with no sound, [`Tone::Danger`] for a file that is gone).
+#[derive(Clone, Debug)]
+pub struct DialogItem {
+    text: SharedString,
+    detail: Option<SharedString>,
+    tone: Tone,
+}
+
+impl DialogItem {
+    /// A line saying `text`.
+    pub fn new(text: impl Into<SharedString>) -> Self {
+        Self {
+            text: text.into(),
+            detail: None,
+            tone: Tone::Neutral,
+        }
+    }
+
+    /// A quieter second line: a path, a reason.
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
+    /// The colour of the line's mark.
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = tone;
+        self
+    }
+}
+
+impl<T: Into<SharedString>> From<T> for DialogItem {
+    fn from(text: T) -> Self {
+        Self::new(text)
     }
 }

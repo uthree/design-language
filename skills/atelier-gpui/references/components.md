@@ -245,6 +245,12 @@ and hue, saturation and brightness sliders filled with what they make. It keeps 
 the colour passes through grey, so do not convert the colour you store back into the picker
 yourself. `atelier::{hex, parse_hex, Hsv}` are the same arithmetic, for a code in a file.
 
+A person's opinion of one take among several is a `Rating::new(id, stars)` (`.max(5)` by
+default). A press sets it at once, with nothing to confirm, even while a comment field beside it
+is open; pressing the star it already ends at clears it (`rating_after_press`). The arrows step
+it, Home clears it and End fills it; `.label("Rate take 2")` names it in the tooltip, and
+`.disabled(true)` shows a rating that cannot change yet, before the take has been heard.
+
 ## Display
 
 `Badge::new("Rendered").tone(Tone::Success).dot()`, `Kbd::new("⌘K")`, `Avatar::person("UT")`,
@@ -255,6 +261,11 @@ A meter of a signal in dBFS is `LevelMeter::db(db).peak_db(held)` (`LevelMeter::
 the scale: green to −6 dB, yellow to full scale, red over it, floor −60 dB); `.clipped(latched)`
 lights the clip light at the hot end until the person clicks to clear it. A meter fills the height
 its parent is stretched to; no absolute pinning needed.
+
+A mode that is on and not the default ("MIDI +1 oct", "Voice input") is a `ModeChip::new(id,
+label).on_reset(..)` shown only while it is on: a badge with a close mark that turns the mode off
+at a press (tooltip `Strings::turn_off`, or `.tooltip("Back to the keyboard's own octave")`).
+`.tone(Tone::Warning)` for a mode that changes what is recorded. A `Badge` stays read-only.
 
 `Stat::new("Integrated", "−14.2").unit("LUFS")` — one figure a panel reports: a faint caption
 over a large mono number and its unit. `Stat::empty(caption)` (or `Stat::maybe(caption,
@@ -380,6 +391,29 @@ the page's primary (Save), which stays disabled until something changed. Describ
 setting changes, not the control. Errors say what is wrong and how to fix it, next to the field.
 - `Disclosure::new(id, label, open).on_toggle(..)`.
 - `EmptyState::new(icon, title).description(..).action(button)`.
+
+
+A state the person should keep in mind until it ends — a version playing in the song's place, a
+missing SoundFont, a read-only document — is a `Banner` across the top of the window or panel:
+`Banner::new(id, "Playing “Chorus lift” in place of the song").tone(Tone::Accent)
+.icon(IconName::Headphones).action(Button::new(..,"Back to the song").size(Small))`, and
+`.on_dismiss(..)` for one the person may put away. The `StatusBar` reports what just happened
+and the next message replaces it; a question that must be answered first is a `Dialog`.
+
+A `Dialog` whose answer depends on a list ("These parts will make no sound") shows it with
+`.item(DialogItem::new("Strings").detail("SoundFont Strings.sf2 is missing").tone(Tone::Warning))`
+or `.items(lines)`: a list that scrolls past about eight lines, so the actions stay on screen.
+One that asks for a name takes `.field("Name", TextField::new()..child(input))` with
+`.initial_focus(&input.focus_handle(cx))`; on a name it cannot take, keep it open and add
+`.error("A version is already called “Mix 2”.")` under the field, and answer it on the input's
+`TextInputEvent::Submit` as on its last action.
+
+A group of settings where most go unused (the techniques a clip plays with, the effects on a
+bus) is an `AddableGroup::new(id, "Techniques").rows(used).offers(unused).add_label("Add
+technique").on_add(..).on_remove(..)`: only the rows in use show, each with a remove button, and
+the Add button's menu (a `ContextMenu` below it) offers the rest. `.empty("Plays the notes as
+written.")` says what nothing in use means. Removing takes the row out at once; make it undoable
+rather than asking.
 
 ## Media and choices
 
@@ -507,11 +541,78 @@ with the whole text in a tooltip. Pressing one never drags the node; it selects 
 `InlineEdit` over `book.get(&NodeCanvas::comment_key(node, index), window)` with a multiline
 `TextInput`, then write the text back with `update_node` (`examples/node_editor.rs` does).
 
+## Dropping files
+
+Files dragged in from the desktop land on a `DropZone`: `DropZone::new(id).accepts(["wav",
+"flac"]).on_drop(cx.listener(|this, dropped: &DroppedFiles, _, cx| ..)).children(rows)`. Its
+border lights while a drag holding a file it reads is over it and stays dark otherwise, so a
+folder or a PDF says beforehand that it will not be taken; `dropped.rejected` lets you say why
+after. Without children it is a dashed box showing `.hint("Drop audio files to start a kit")`.
+`.ring()` lays it over a whole `relative()` window or panel: put it last. A drop on a row that
+replaces that row's file is a `DropZone` around the row. `sort_dropped(paths, accepts)` is the
+split by extension it uses.
+
+## Outside programs
+
+A program the app runs or talks to (a voice engine, a coding-agent CLI, a renderer) is a
+`ServiceRow` in Settings: `ServiceRow::new(id, "VOICEVOX Engine").description(..)
+.state("Running", Tone::Success).version("0.21.1").child(PathField::new(id, path)
+.on_choose(..).on_clear(..)).action(start).action(stop).message("Started in 2.4 s.", false)`.
+`.busy(true)` turns the state dot into a spinner while it starts or checks; `.problem(title,
+detail)` shows what went wrong with the program's own output in a mono box. Put rows in one card
+with a `Divider` between them. `PathField` keeps the end of a long path, where the file's name
+is (`path_tail`), and shows the whole path in a tooltip. `UpdateNotice::new(id, "2.4.1")
+.command("npm install -g ..").on_update(..)` goes in `.trailing(..)`: a badge and an Update
+button, then a spinner, then Updated or Update failed as you move its `UpdateState`.
+
+## Version history
+
+A document's past is a `VersionList` of `VersionRow`s: `VersionList::new(id).section("Undone
+edits", undone).section("Versions", versions).empty("No versions yet.")`. Put the runs of edits
+an Undo walked back from first, each `VersionRow::new(id, "3 edits: move notes")
+.trailing(Button::new(..,"Restore"))`, then the versions newest first:
+`VersionRow::new(id, name_or_reason).when("4 min ago").detail("Agent · 6 tracks").note(..)
+.selected(..).on_select(..).changes("Changes since", lines).action(restore).action(listen)`.
+The chosen row opens on its changes and actions; a "Listen" that plays the version in the
+document's place is `Button::selected` while it does. Restoring is one ordinary edit that Undo
+takes back, so it asks no confirmation. Say what is being heard over the list with a `Banner`
+while a version plays.
+
+## Wheel, drag and zoom
+
+Every view reads a press, a drag and the wheel the same way, through `atelier::gestures`:
+`wheel_intent(event.modifiers)` is `Zoom` under Ctrl or Alt, `Across` under Shift, and `Scroll`
+otherwise; `zoom_factor(delta.y)` is one step in or out and `None` for the stationary event a
+trackpad sends at the end of a gesture, so check it before zooming. `zoom_about(offset, pointer,
+factor)` keeps the point under the pointer still. A press is a drag once
+`past_drag_threshold(from, to)` (3 px, `DRAG_THRESHOLD`). `ZoomSlider::new(id, scale)
+.range(0.5, 2.5)` sets a scale on a logarithmic track with its percentage, and `TileGrid::new(id)
+.min_tile_width(px(240.)).scale(scale).tiles(..)` fits as many columns as the width takes. Give
+the grid's container a Ctrl-wheel that multiplies the scale by `zoom_factor`. `NodeCanvas`
+scrolls across under Shift and leaves a zooming wheel alone.
+
+## Scrolling
+
+A panel that scrolls shows where it is with a `Scrollbar`: give the scrolled `div` an id,
+`overflow_y_scroll()` and `track_scroll(&handle)` (a `ScrollHandle` kept in the view), and put
+`Scrollbar::vertical(id, &handle)` beside it in a `relative()` parent. It lays itself along the
+right edge (`horizontal` along the bottom), draws nothing while everything fits, scrolls on a
+drag of its thumb and pages on a press of its track. `scrollbar_thumb`, `scrollbar_dragged` and
+`scrollbar_paged` are its arithmetic, for a bar drawn by hand over a canvas.
+
 ## Overlays
 
 `Popover::new().w(..).child(MenuItem::new(id, "Duplicate").shortcut("Ctrl+D").on_click(..))`,
 `menu_separator(cx)`, `MenuItem::checked/danger/disabled/icon`. Position them with gpui's
-`anchored()` + `deferred()`. Tooltips: `Button::tooltip(..)`, or on any stateful div
+`anchored()` + `deferred()`.
+
+A menu opened at a point — a right-click, a "+ Add" button — is a `ContextMenu`:
+`ContextMenu::new(id, event.position).title("Verse 2").item(MenuItem::new(..).on_click(..))
+.separator().heading("Playback").item(..).on_dismiss(cx.listener(|this, _: &(), _, cx| ..))`.
+Keep the point while it is open and draw it anywhere in the window. It stays inside the window
+and scrolls when taller, focuses its first live row, moves with Up/Down/Home/End, and calls
+`on_dismiss` on Escape, a press outside it, or after a row's `on_click`: stop drawing it there and
+put focus back on what opened it. Tooltips: `Button::tooltip(..)`, or on any stateful div
 `.tooltip(|window, cx| Tooltip::new("Text").shortcut("⌘B").build(window, cx))`.
 
 `Completions::new(id).items([Completion::new("/model").description("Switch model").matched(hits)])

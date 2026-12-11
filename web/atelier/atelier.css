@@ -3192,3 +3192,651 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
 .at-log__level[data-level="warn"] { color: var(--at-warning); }
 .at-log__source { flex: none; width: var(--_source-width, 120px); overflow: hidden; white-space: nowrap; color: var(--at-text-faint); }
 .at-log__message { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ContextMenu: a menu opened at a point by contextMenu(); it floats over the page and scrolls
+   when taller than the window. */
+.at-context-menu {
+  position: fixed;
+  z-index: 30;
+  overflow-y: auto;
+  max-width: calc(100vw - 16px);
+  font: var(--at-size-md) / 1.3 var(--at-font-ui);
+}
+
+.at-context-menu__title {
+  padding: 4px 8px 2px;
+  overflow: hidden;
+  color: var(--at-text-faint);
+  font-size: var(--at-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-context-menu__heading {
+  padding: 6px 8px 2px;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-xs);
+}
+
+.at-context-menu__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-context-menu__shortcut {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-sm);
+}
+
+.at-menu-item:disabled {
+  color: var(--at-text-disabled);
+  background: transparent;
+}
+
+.at-menu-item:focus-visible {
+  outline: 2px solid var(--at-focus-ring);
+  outline-offset: -1px;
+}
+
+/* Scrollbar: a thin bar along a scrolled panel, its thumb in the muted text colour. Put
+   .at-scroll on the element that scrolls. */
+.at-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--at-text-muted) 38%, transparent) transparent;
+}
+
+.at-scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.at-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.at-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--at-text-muted) 38%, transparent) padding-box;
+}
+
+.at-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--at-text-muted) 60%, transparent);
+}
+
+/* VersionList: the document's past, sections of versions; the chosen one opens on what has
+   changed since and its actions. */
+.at-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--at-space-xs);
+}
+
+.at-version-list__caption {
+  padding: var(--at-space-sm) var(--at-space-sm) 2px;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-xs);
+}
+
+.at-version {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--at-radius-sm);
+}
+
+.at-version[data-selected] {
+  background: var(--at-selected);
+}
+
+.at-version__head {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-height: var(--at-row);
+  padding: 6px var(--at-space-sm);
+  border-radius: var(--at-radius-sm);
+}
+
+.at-version__head[role="button"] {
+  cursor: pointer;
+}
+
+.at-version:not([data-selected]) .at-version__head[role="button"]:hover {
+  background: var(--at-hover);
+}
+
+.at-version__head:focus-visible {
+  outline: 2px solid var(--at-focus-ring);
+  outline-offset: 1px;
+}
+
+.at-version__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.at-version__title-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--at-space-sm);
+}
+
+.at-version__title,
+.at-version__detail,
+.at-version__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-version__title {
+  flex: 1;
+  min-width: 0;
+  color: var(--at-text);
+  font-size: var(--at-size-md);
+}
+
+.at-version__when {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-xs);
+}
+
+.at-version__detail {
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-version__note {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-sm);
+}
+
+.at-version__trailing {
+  display: flex;
+  flex: none;
+  gap: var(--at-space-xs);
+}
+
+.at-version__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-xs);
+  padding: var(--at-space-xs) var(--at-space-sm) var(--at-space-sm);
+}
+
+.at-version__caption {
+  color: var(--at-text-muted);
+  font-size: var(--at-size-xs);
+}
+
+.at-version__change {
+  font-size: var(--at-size-sm);
+}
+
+.at-version__change[data-failed],
+.at-version-list__error {
+  color: var(--at-danger);
+}
+
+.at-version-list__error,
+.at-version-list__empty {
+  padding: var(--at-space-sm);
+  font-size: var(--at-size-sm);
+}
+
+.at-version-list__empty {
+  color: var(--at-text-faint);
+}
+
+.at-version__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--at-space-sm);
+  padding-top: var(--at-space-xs);
+}
+
+/* Banner: a strip across the top of a window or panel that holds a state until it ends. */
+.at-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-height: calc(var(--at-control-md) + var(--at-space-sm));
+  padding: var(--at-space-xs) var(--at-space-md);
+  border-bottom: 1px solid var(--at-border);
+  background: var(--at-hover);
+  color: var(--at-text);
+  font-size: var(--at-size-sm);
+}
+
+.at-banner > .at-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.at-banner__message {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-banner[data-tone="accent"] { background: var(--at-accent-wash); color: var(--at-accent-text); }
+.at-banner[data-tone="success"] { background: var(--at-success-wash); color: var(--at-success); }
+.at-banner[data-tone="warning"] { background: var(--at-warning-wash); color: var(--at-warning); }
+.at-banner[data-tone="danger"] { background: var(--at-danger-wash); color: var(--at-danger); }
+.at-banner[data-tone="agent"] { background: var(--at-agent-wash); color: var(--at-agent); }
+
+.at-banner .at-button {
+  color: var(--at-text);
+}
+
+/* DropZone: a region that takes files from the desktop. The border is always there, so nothing
+   moves when a drag arrives; an empty zone shows its hint in a dashed box. */
+.at-drop-zone {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid transparent;
+  border-radius: var(--at-radius-md);
+}
+
+.at-drop-zone:empty {
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  border-style: dashed;
+  border-color: var(--at-border-strong);
+}
+
+.at-drop-zone:empty::before {
+  content: attr(data-hint);
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-drop-zone[data-over]:not([data-refused]) {
+  border-color: var(--at-accent);
+  background: var(--at-accent-wash);
+}
+
+.at-drop-zone--ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* ServiceRow, PathField, UpdateNotice: an outside program the app runs or talks to. */
+.at-service-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-sm);
+  min-width: 0;
+  padding: var(--at-space-sm) 0;
+}
+
+.at-service-row + .at-service-row {
+  border-top: 1px solid var(--at-border);
+}
+
+.at-service-row__name {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+}
+
+.at-service-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--at-text);
+  font-size: var(--at-size-md);
+  font-weight: var(--at-label-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-service-row__description,
+.at-service-row__message {
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-service-row__message[data-failed] { color: var(--at-danger); }
+
+.at-service-row__state {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-service-row__state .at-spinner { width: 12px; height: 12px; }
+.at-service-row__state[data-tone="accent"] .at-status-dot { background: var(--at-accent); }
+.at-service-row__state[data-tone="info"] .at-status-dot { background: var(--at-info); }
+.at-service-row__state[data-tone="success"] .at-status-dot { background: var(--at-success); }
+.at-service-row__state[data-tone="warning"] .at-status-dot { background: var(--at-warning); }
+.at-service-row__state[data-tone="danger"] .at-status-dot { background: var(--at-danger); }
+.at-service-row__state[data-tone="agent"] .at-status-dot { background: var(--at-agent); }
+
+.at-service-row__state-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-service-row__version {
+  color: var(--at-text-faint);
+  font-family: var(--at-font-mono);
+}
+
+.at-service-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--at-space-sm);
+}
+
+.at-service-row__problem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.at-service-row__problem-title {
+  margin: 0;
+  color: var(--at-danger);
+  font-size: var(--at-size-sm);
+}
+
+.at-service-row__problem-detail {
+  margin: 0;
+  padding: var(--at-space-sm);
+  border-radius: var(--at-radius-sm);
+  background: var(--at-background);
+  color: var(--at-text-muted);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-xs);
+  white-space: pre-wrap;
+}
+
+.at-path-field {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+}
+
+/* A path too long for its line keeps its end, where the file's name is. */
+.at-path-field__path {
+  flex: 1;
+  direction: rtl;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--at-text);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-path-field__path[data-empty] {
+  direction: ltr;
+  color: var(--at-text-muted);
+  font-family: inherit;
+}
+
+.at-update-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--at-space-sm);
+  font-size: var(--at-size-sm);
+}
+
+.at-update-notice .at-spinner { width: 12px; height: 12px; }
+
+/* AgentPanel::centred: an empty conversation puts the composer in the middle of the panel, under
+   an optional heading, with suggestions or notices below; the first message moves it back to
+   the foot. The heading says what the conversation is for, never a greeting. */
+.at-agent-start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--at-space-lg);
+  min-height: 0;
+  padding: var(--at-space-xl) var(--at-space-lg);
+}
+
+.at-agent-start__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--at-space-xs);
+  text-align: center;
+}
+
+.at-agent-start__heading p {
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-agent-start > .at-composer {
+  width: 100%;
+  max-width: 640px;
+}
+
+.at-agent-start__below {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--at-space-sm);
+}
+
+/* Rating: stars a person gives a take. Lit stars take the warning hue, the set's yellow. */
+.at-rating {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--at-radius-sm);
+  cursor: pointer;
+}
+
+.at-rating[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.at-rating__star {
+  display: inline-flex;
+}
+
+.at-rating .at-rating__star .at-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--at-text-faint);
+}
+
+.at-rating .at-rating__star[data-filled="true"] .at-icon {
+  color: var(--at-warning);
+}
+
+/* ZoomSlider: a logarithmic scale with its percentage. */
+.at-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.at-zoom__label {
+  flex: none;
+  width: 64px;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-zoom .at-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-zoom__readout {
+  flex: none;
+  width: 56px;
+  color: var(--at-text-muted);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-sm);
+  text-align: right;
+}
+
+/* TileGrid: as many columns as the width takes, each at least --at-tile-width × --at-tile-scale. */
+.at-tile-grid {
+  --at-tile-width: 240px;
+  --at-tile-scale: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--at-tile-width) * var(--at-tile-scale)), 1fr));
+  gap: var(--at-space-md);
+}
+
+/* Dialog::item: lines under a dialog's body, in a list that scrolls past about eight. */
+.at-dialog__list {
+  max-height: 220px;
+  margin: 0;
+  padding: var(--at-space-xs) 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--at-border);
+  border-radius: var(--at-radius-md);
+  background: var(--at-sunken);
+}
+
+.at-dialog__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--at-space-sm);
+  padding: 3px var(--at-space-md);
+  font-size: var(--at-size-sm);
+}
+
+.at-dialog__item::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--at-text-faint);
+}
+
+.at-dialog__item[data-tone="accent"]::before { background: var(--at-accent); }
+.at-dialog__item[data-tone="success"]::before { background: var(--at-success); }
+.at-dialog__item[data-tone="warning"]::before { background: var(--at-warning); }
+.at-dialog__item[data-tone="danger"]::before { background: var(--at-danger); }
+.at-dialog__item[data-tone="info"]::before { background: var(--at-info); }
+
+.at-dialog__item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.at-dialog__item-detail {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-xs);
+}
+
+/* ModeChip: a mode that is on, which a press turns off. A badge with a close mark. */
+button.at-mode-chip {
+  height: 22px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.at-mode-chip:hover {
+  background: color-mix(in srgb, var(--_color) 18%, transparent);
+}
+
+button.at-mode-chip .at-mode-chip__close {
+  width: 10px;
+  height: 10px;
+}
+
+/* AddableGroup: only the rows in use, and an Add menu for the rest. */
+.at-addable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-sm);
+}
+
+.at-addable__head,
+.at-addable__row {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+}
+
+.at-addable__title {
+  flex: 1;
+  color: var(--at-text);
+  font-size: var(--at-size-sm);
+  font-weight: var(--at-label-weight);
+}
+
+.at-addable__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-sm);
+}
+
+.at-addable__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-addable__empty {
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+/* viz::ChromaWheel and viz::Spectrogram: drawn on a canvas from the heat ramp. Size the canvas;
+   the spectrogram's pixels are its cells, stretched to the box. */
+canvas.at-chroma-wheel {
+  display: block;
+}
+
+canvas.at-spectrogram {
+  display: block;
+  border-radius: var(--at-radius-md);
+  image-rendering: auto;
+}
+
+/* agent::RunCost: what a run took, quiet on the card of what it made. */
+.at-run-cost {
+  flex: none;
+  color: var(--at-text-faint);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-xs);
+}
+
+.at-run-cost[data-running] {
+  color: var(--at-text-muted);
+}

@@ -3,13 +3,15 @@
 use std::time::Duration;
 
 use gpui::{
-    App, Bounds, ElementId, Hsla, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
-    Styled, Transformation, Window, canvas, div, fill, linear_color_stop, linear_gradient,
-    percentage, point, prelude::FluentBuilder, px, size, svg,
+    App, Bounds, ClickEvent, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement,
+    Pixels, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Transformation, Window,
+    canvas, div, fill, linear_color_stop, linear_gradient, percentage, point,
+    prelude::FluentBuilder, px, size, svg,
 };
 
 use crate::icon::{Icon, IconName, IconSource};
 use crate::motion::looping;
+use crate::strings::ActiveStrings;
 use crate::theme::{ActiveTheme, Theme};
 
 /// The meaning of a badge or notice. Keep most badges [`Tone::Neutral`]: a row of coloured
@@ -557,5 +559,117 @@ impl RenderOnce for StatusDot {
             .size(self.size)
             .rounded(self.size / 2.)
             .bg(self.color)
+    }
+}
+
+type ResetHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+
+/// A mode that is on, shown only while it is, which a press turns off: "MIDI +1 oct", "Voice
+/// input", "Loop". It reads as a [`Badge`] with a close mark, and the press puts things back to
+/// normal at once, with nothing to confirm.
+///
+/// ```ignore
+/// (self.octave != 0).then(|| {
+///     ModeChip::new("octave", format!("MIDI {:+} oct", self.octave))
+///         .on_reset(cx.listener(|this, _, _, cx| { this.octave = 0; cx.notify(); }))
+/// })
+/// ```
+#[derive(IntoElement)]
+pub struct ModeChip {
+    id: ElementId,
+    label: SharedString,
+    tone: Tone,
+    icon: Option<IconName>,
+    tooltip: Option<SharedString>,
+    on_reset: Option<ResetHandler>,
+}
+
+impl ModeChip {
+    /// A chip naming the mode that is on, in the accent tone.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            tone: Tone::Accent,
+            icon: None,
+            tooltip: None,
+            on_reset: None,
+        }
+    }
+
+    /// The chip's tone: [`Tone::Warning`] for a mode that changes what is recorded.
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = tone;
+        self
+    }
+
+    /// A leading icon for the mode: a microphone for voice input.
+    pub fn icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// What a press does, for the tooltip ("Back to the keyboard's octave"). Defaults to
+    /// [`crate::Strings::turn_off`].
+    pub fn tooltip(mut self, tooltip: impl Into<SharedString>) -> Self {
+        self.tooltip = Some(tooltip.into());
+        self
+    }
+
+    /// Called on a press: turn the mode off.
+    pub fn on_reset(
+        mut self,
+        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_reset = Some(Box::new(handler));
+        self
+    }
+}
+
+impl RenderOnce for ModeChip {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = cx.theme();
+        let (foreground, wash) = self.tone.colors(theme);
+        let height = theme.typography.size_xs + theme.spacing.sm + px(4.);
+        let radius = if theme.shape.capsule_controls {
+            height / 2.
+        } else {
+            theme.shape.radius_xs
+        };
+        let tooltip = self
+            .tooltip
+            .unwrap_or_else(|| cx.strings().turn_off.clone());
+        let strong = foreground.opacity(0.18);
+        crate::focus::focusable(
+            div().id(self.id.clone()),
+            &self.id,
+            self.on_reset.is_none(),
+            radius,
+            window,
+            cx,
+        )
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(theme.spacing.xs)
+        .h(height)
+        .pl(theme.spacing.sm - theme.spacing.xxs)
+        .pr(theme.spacing.xs)
+        .rounded(radius)
+        .bg(wash)
+        .text_size(theme.typography.size_xs)
+        .font_weight(theme.typography.label_weight)
+        .text_color(foreground)
+        .cursor_pointer()
+        .hover(move |style| style.bg(strong))
+        .children(self.icon.map(|icon| {
+            Icon::new(icon)
+                .size(theme.typography.size_xs)
+                .color(foreground)
+        }))
+        .child(self.label)
+        .child(Icon::new(IconName::Close).size(px(10.)).color(foreground))
+        .tooltip(move |window, cx| crate::Tooltip::new(tooltip.clone()).build(window, cx))
+        .when_some(self.on_reset, |chip, handler| chip.on_click(handler))
     }
 }

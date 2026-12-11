@@ -50,6 +50,32 @@ pub struct Strings {
     pub always_allow: SharedString,
     /// A task's cancel button.
     pub cancel: SharedString,
+    /// The close button of a banner or a notice.
+    pub dismiss: SharedString,
+    /// A path field's button that opens a file dialog.
+    pub choose: SharedString,
+    /// A path field's button that forgets the path.
+    pub clear: SharedString,
+    /// What a path field says when there is no path.
+    pub not_set: SharedString,
+    /// An update's badge; `{}` is the version on offer.
+    pub update_available: SharedString,
+    /// The button that installs an update.
+    pub update: SharedString,
+    /// An update under way.
+    pub updating: SharedString,
+    /// An update that finished.
+    pub updated: SharedString,
+    /// An update that failed.
+    pub update_failed: SharedString,
+    /// The tooltip of a [`crate::ModeChip`]: pressing it goes back to normal.
+    pub turn_off: SharedString,
+    /// The add button of a [`crate::AddableGroup`] without a label of its own.
+    pub add: SharedString,
+    /// The tooltip of a row's remove button in a [`crate::AddableGroup`].
+    pub remove_row: SharedString,
+    /// A [`crate::agent::RunCost`]'s tooltip: the tokens read, then the tokens written.
+    pub tokens_in_out: SharedString,
     /// A task's states: queued, working, done, failed, cancelled.
     pub task_states: [SharedString; 5],
     /// The agent's states: ready, working, needs approval, done, stopped.
@@ -204,6 +230,19 @@ impl Strings {
             deny: "Deny".into(),
             always_allow: "Always allow".into(),
             cancel: "Cancel".into(),
+            dismiss: "Dismiss".into(),
+            choose: "Choose…".into(),
+            clear: "Clear".into(),
+            not_set: "Not set".into(),
+            update_available: "{} available".into(),
+            update: "Update".into(),
+            updating: "Updating…".into(),
+            updated: "Updated".into(),
+            update_failed: "Update failed".into(),
+            turn_off: "Turn off".into(),
+            add: "Add".into(),
+            remove_row: "Remove".into(),
+            tokens_in_out: "{} tokens in · {} out".into(),
             task_states: [
                 "Queued".into(),
                 "Working".into(),
@@ -325,6 +364,19 @@ impl Strings {
             deny: "拒否".into(),
             always_allow: "常に許可".into(),
             cancel: "キャンセル".into(),
+            dismiss: "閉じる".into(),
+            choose: "選択…".into(),
+            clear: "クリア".into(),
+            not_set: "未設定".into(),
+            update_available: "{} があります".into(),
+            update: "更新".into(),
+            updating: "更新中…".into(),
+            updated: "更新しました".into(),
+            update_failed: "更新できませんでした".into(),
+            turn_off: "オフにする".into(),
+            add: "追加".into(),
+            remove_row: "取り除く".into(),
+            tokens_in_out: "入力 {} トークン · 出力 {}".into(),
             task_states: [
                 "待機中".into(),
                 "処理中".into(),

@@ -1400,7 +1400,13 @@ export function chat(root, { panel = false, logo = null, strings = {}, openAttac
 /// action pressed, or `null` on Escape. `actions` run from the safe choice to the one the dialog
 /// exists for: `[{ label, value, variant: "primary" | "danger" | "ghost", leading, focus }]`;
 /// the one marked `focus` (else the first) takes focus. `content` is any extra element.
-export function openDialog({ title, body, icon: iconName, tone = "warning", content, actions = [] }) {
+///
+/// `items: [{ text, detail, tone }]` lists lines under the body in a list that scrolls, as
+/// `Dialog::item` does. `field: { label, value, placeholder, check(text) }` puts a labelled text
+/// field under them that takes focus; an action other than a leading one or a `value` of `null`
+/// first asks `check`, and while it returns an error message the dialog stays open and shows it
+/// under the field (`Dialog::error`). With a field the dialog resolves with `{ value, text }`.
+export function openDialog({ title, body, icon: iconName, tone = "warning", content, items = [], field, actions = [] }) {
   const dialog = element("dialog", "at-dialog");
   const heading = element("h2", "at-dialog__title");
   if (iconName) {
@@ -1411,6 +1417,35 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
   heading.append(title);
   dialog.append(heading);
   if (body) dialog.append(element("p", "at-dialog__body", body));
+  if (items.length) {
+    const list = element("ul", "at-dialog__list");
+    for (const item of items) {
+      const { text, detail, tone: lineTone = "neutral" } = typeof item === "string" ? { text: item } : item;
+      const line = element("li", "at-dialog__item");
+      line.dataset.tone = lineTone;
+      const words = element("div", "at-dialog__item-text", text);
+      if (detail) words.append(element("small", "at-dialog__item-detail", detail));
+      line.append(words);
+      list.append(line);
+    }
+    dialog.append(list);
+  }
+  let input;
+  let fieldError;
+  if (field) {
+    const wrap = element("div", "at-form-field");
+    const id = `at-dialog-field-${Math.random().toString(36).slice(2)}`;
+    const label = element("label", "", field.label);
+    label.htmlFor = id;
+    const box = element("div", "at-field");
+    input = element("input");
+    Object.assign(input, { id, type: "text", value: field.value || "", placeholder: field.placeholder || "" });
+    box.append(input);
+    fieldError = element("div", "at-form-field__error");
+    fieldError.hidden = true;
+    wrap.append(label, box, fieldError);
+    dialog.append(wrap);
+  }
   if (content) dialog.append(content);
   const footer = element("div", "at-dialog__footer");
   const leading = actions.filter((action) => action.leading);
@@ -1420,7 +1455,19 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
     const variant = action.variant ? ` at-button--${action.variant}` : "";
     const b = element("button", `at-button${variant}`, action.label);
     b.disabled = Boolean(action.disabled);
-    b.addEventListener("click", () => dialog.close(String(buttons.indexOf(b))));
+    b.addEventListener("click", () => {
+      if (input && !action.leading && action.value != null) {
+        const problem = field.check?.(input.value);
+        if (problem) {
+          fieldError.replaceChildren(icon("alert"), problem);
+          fieldError.hidden = false;
+          input.setAttribute("aria-invalid", "true");
+          input.focus();
+          return;
+        }
+      }
+      dialog.close(String(buttons.indexOf(b)));
+    });
     buttons.push(b);
     return { b, action };
   };
@@ -1431,7 +1478,21 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
   document.body.append(dialog);
   dialog.showModal();
   const first = made.find(({ action }) => action.focus) || made.find(({ b }) => !b.disabled);
-  first?.b.focus();
+  if (input) {
+    input.focus();
+    input.select();
+    // Return answers with the action the dialog exists for, the last one.
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        made.at(-1)?.b.click();
+      }
+    });
+    input.addEventListener("input", () => {
+      fieldError.hidden = true;
+      input.removeAttribute("aria-invalid");
+    });
+  } else first?.b.focus();
   // A press on the scrim, outside the card, dismisses like Escape.
   dialog.addEventListener("mousedown", (event) => {
     if (event.target === dialog) {
@@ -1444,7 +1505,8 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
     dialog.addEventListener("close", () => {
       const index = dialog.returnValue === "" ? -1 : Number(dialog.returnValue);
       dialog.remove();
-      resolve(index >= 0 ? made[index].action.value : null);
+      const value = index >= 0 ? made[index].action.value : null;
+      resolve(input ? { value, text: input.value } : value);
     });
   });
 }
@@ -2711,4 +2773,715 @@ export function logView(root, { lines = [] } = {}) {
     },
     update,
   };
+}
+
+/// A menu opened at a point, as `ContextMenu` is in gpui: `contextMenu({ x, y, title, items,
+/// minWidth, onClose })`. `items` are `{ label, icon, shortcut, description, checked, danger,
+/// disabled, onSelect }`, `"separator"` or `{ heading }`. It lays itself over the page at
+/// `x`, `y` (client coordinates), moves in from the window's edges and scrolls when taller than
+/// the window, focuses its first row, moves with the arrow keys, Home and End, and closes on
+/// Escape, a press outside it, or a chosen row (after calling its `onSelect`). Returns `{ element,
+/// close }`; `onClose` runs once, however it closed.
+export function contextMenu({ x = 0, y = 0, title, items = [], minWidth, onClose } = {}) {
+  const menu = element("div", "at-menu at-context-menu");
+  menu.setAttribute("role", "menu");
+  if (minWidth) menu.style.minWidth = `${minWidth}px`;
+  if (title) menu.append(element("div", "at-context-menu__title", title));
+  const rows = [];
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener("pointerdown", outside, true);
+    menu.remove();
+    onClose?.();
+  };
+  const outside = (event) => {
+    if (!menu.contains(event.target)) close();
+  };
+  for (const item of items) {
+    if (item === "separator") {
+      menu.append(element("div", "at-menu-separator"));
+      continue;
+    }
+    if (item.heading) {
+      menu.append(element("div", "at-context-menu__heading", item.heading));
+      continue;
+    }
+    const row = element("button", "at-menu-item");
+    row.setAttribute("role", item.checked === undefined ? "menuitem" : "menuitemcheckbox");
+    if (item.checked !== undefined) row.setAttribute("aria-checked", String(Boolean(item.checked)));
+    if (item.danger) row.classList.add("at-menu-item--danger");
+    row.disabled = Boolean(item.disabled);
+    const check = element("span", "at-menu-item__check");
+    if (item.checked) check.append(icon("check"));
+    row.append(check);
+    if (item.icon) row.append(icon(item.icon));
+    if (item.description) {
+      row.classList.add("at-menu-item--described");
+      const text = element("span", "at-menu-item__text");
+      text.append(element("span", "", item.label), element("span", "at-menu-item__description", item.description));
+      row.append(text);
+    } else {
+      const label = element("span", "at-context-menu__label", item.label);
+      row.append(label);
+    }
+    if (item.shortcut) row.append(element("span", "at-context-menu__shortcut", item.shortcut));
+    row.addEventListener("click", () => {
+      item.onSelect?.();
+      close();
+    });
+    rows.push(row);
+    menu.append(row);
+  }
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
+    const live = rows.filter((row) => !row.disabled);
+    if (!live.length) return;
+    const at = live.indexOf(document.activeElement);
+    const to = {
+      ArrowDown: live[(at + 1) % live.length],
+      ArrowUp: live[(at - 1 + live.length) % live.length],
+      Home: live[0],
+      End: live[live.length - 1],
+    }[event.key];
+    if (to) {
+      event.preventDefault();
+      to.focus();
+    }
+  });
+  document.body.append(menu);
+  const margin = 8;
+  menu.style.maxHeight = `${innerHeight - margin * 2}px`;
+  const box = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(margin, Math.min(x, innerWidth - box.width - margin))}px`;
+  menu.style.top = `${Math.max(margin, Math.min(y, innerHeight - box.height - margin))}px`;
+  rows.find((row) => !row.disabled)?.focus();
+  setTimeout(() => document.addEventListener("pointerdown", outside, true));
+  return { element: menu, close };
+}
+
+/// The document's past, as `VersionList` and `VersionRow` are in gpui: `versionList(root, {
+/// sections, selected, empty, error })`. `sections` are `{ title, rows }`; a row is `{ id, title,
+/// when, detail, note, changesTitle, changes, failed, actions, trailing }`, where `actions` (shown
+/// while the row is selected) and `trailing` (always shown) are `{ label, value, icon, pressed }`.
+/// A press on a row fires `atelier:version-select` with `{ id }` (null when it closes the row);
+/// a press on an action fires `atelier:version-action` with `{ id, value }`. Returns `update`
+/// and `select`.
+export function versionList(root, { sections = [], selected = null, empty = "", error = "" } = {}) {
+  root.classList.add("at-version-list");
+  let state = { sections, selected, empty, error };
+  const fire = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+  const button = (row, action) => {
+    const b = element("button", "at-button at-button--sm");
+    if (action.icon) b.append(icon(action.icon));
+    b.append(action.label);
+    if (action.pressed !== undefined) b.setAttribute("aria-pressed", String(Boolean(action.pressed)));
+    b.addEventListener("click", (event) => {
+      event.stopPropagation();
+      fire("atelier:version-action", { id: row.id, value: action.value ?? action.label });
+    });
+    return b;
+  };
+  const render = () => {
+    root.replaceChildren();
+    for (const section of state.sections) {
+      if (!section.rows?.length) continue;
+      root.append(element("div", "at-version-list__caption", section.title));
+      for (const row of section.rows) {
+        const chosen = row.id === state.selected;
+        const item = element("div", "at-version");
+        if (chosen) item.dataset.selected = "";
+        const head = element("div", "at-version__head");
+        const selectable = row.selectable !== false && !(row.trailing?.length && !row.changes && !row.actions);
+        if (selectable) {
+          head.tabIndex = 0;
+          head.setAttribute("role", "button");
+          head.setAttribute("aria-expanded", String(chosen));
+          const choose = () => {
+            state.selected = chosen ? null : row.id;
+            render();
+            fire("atelier:version-select", { id: state.selected });
+          };
+          head.addEventListener("click", choose);
+          head.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              choose();
+            }
+          });
+        }
+        const text = element("div", "at-version__text");
+        const line = element("div", "at-version__title-line");
+        line.append(element("span", "at-version__title", row.title));
+        if (row.when) line.append(element("span", "at-version__when", row.when));
+        text.append(line);
+        if (row.detail) text.append(element("div", "at-version__detail", row.detail));
+        if (row.note) text.append(element("div", "at-version__note", `“${row.note}”`));
+        head.append(text);
+        if (row.trailing?.length) {
+          const trailing = element("div", "at-version__trailing");
+          trailing.append(...row.trailing.map((action) => button(row, action)));
+          head.append(trailing);
+        }
+        item.append(head);
+        if (chosen && (row.changes?.length || row.actions?.length)) {
+          const body = element("div", "at-version__body");
+          if (row.changes?.length && row.changesTitle) body.append(element("div", "at-version__caption", row.changesTitle));
+          for (const change of row.changes || []) {
+            const line = element("div", "at-version__change", change);
+            if (row.failed) line.dataset.failed = "";
+            body.append(line);
+          }
+          if (row.actions?.length) {
+            const actions = element("div", "at-version__actions");
+            actions.append(...row.actions.map((action) => button(row, action)));
+            body.append(actions);
+          }
+          item.append(body);
+        }
+        root.append(item);
+      }
+    }
+    if (state.error) root.append(element("div", "at-version-list__error", state.error));
+    if (!root.querySelector(".at-version") && !state.error && state.empty) {
+      root.append(element("div", "at-version-list__empty", state.empty));
+    }
+  };
+  render();
+  return {
+    update(next) {
+      state = { ...state, ...next };
+      render();
+    },
+    select(id) {
+      state.selected = id;
+      render();
+    },
+  };
+}
+
+/// A strip that holds a state until it stops being so, as `Banner` is in gpui: `banner({ message,
+/// tone, icon, actions, dismissible })` returns a `.at-banner` element (`data-tone`). `actions`
+/// are `{ label, onClick }`; with `dismissible` it carries a close button that removes it and
+/// fires `atelier:dismiss`.
+export function banner({ message, tone = "neutral", icon: iconName, actions = [], dismissible = false, labels = {} } = {}) {
+  const root = element("div", "at-banner");
+  root.setAttribute("role", tone === "danger" || tone === "warning" ? "alert" : "status");
+  root.dataset.tone = tone;
+  const mark = iconName || { success: "check", warning: "alert", danger: "alert", agent: "sparkles" }[tone];
+  if (mark) root.append(icon(mark));
+  root.append(element("span", "at-banner__message", message));
+  for (const action of actions) {
+    const b = element("button", "at-button at-button--sm", action.label);
+    b.addEventListener("click", (event) => action.onClick?.(event));
+    root.append(b);
+  }
+  if (dismissible) {
+    const close = element("button", "at-button at-button--sm at-button--ghost at-button--icon");
+    close.setAttribute("aria-label", labels.dismiss || "Dismiss");
+    close.dataset.tooltip = labels.dismiss || "Dismiss";
+    close.append(icon("close"));
+    close.addEventListener("click", () => {
+      root.dispatchEvent(new CustomEvent("atelier:dismiss", { bubbles: true }));
+      root.remove();
+    });
+    root.append(close);
+  }
+  return root;
+}
+
+/// A region that takes files dragged in from the desktop, as `DropZone` is in gpui:
+/// `dropZone(element, { accepts: ["wav", "flac"], hint, onDrop({ accepted, rejected }) })`.
+/// While files are dragged over it the element carries `data-over` and lights; a browser cannot
+/// read a dragged file's name before the drop, so the split by extension happens on drop (a Tauri
+/// app knows the paths from its `drag-enter` event and can set `data-refused` itself). Returns a
+/// function that unhooks it.
+export function dropZone(root, { accepts = [], hint, onDrop } = {}) {
+  root.classList.add("at-drop-zone");
+  if (hint) root.dataset.hint = hint;
+  const reads = (name) => {
+    if (!accepts.length) return true;
+    const extension = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+    return accepts.some((accepted) => accepted.replace(/^\./, "").toLowerCase() === extension);
+  };
+  let depth = 0;
+  const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+  const enter = (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth += 1;
+    root.dataset.over = "";
+  };
+  const over = (event) => {
+    if (hasFiles(event)) event.preventDefault();
+  };
+  const leave = () => {
+    depth = Math.max(0, depth - 1);
+    if (!depth) delete root.dataset.over;
+  };
+  const drop = (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth = 0;
+    delete root.dataset.over;
+    const files = [...event.dataTransfer.files];
+    const accepted = files.filter((file) => reads(file.name));
+    const rejected = files.filter((file) => !reads(file.name));
+    onDrop?.({ accepted, rejected });
+    root.dispatchEvent(new CustomEvent("atelier:drop", { bubbles: true, detail: { accepted, rejected } }));
+  };
+  const events = { dragenter: enter, dragover: over, dragleave: leave, drop };
+  for (const [name, handler] of Object.entries(events)) root.addEventListener(name, handler);
+  return () => {
+    for (const [name, handler] of Object.entries(events)) root.removeEventListener(name, handler);
+    root.classList.remove("at-drop-zone");
+  };
+}
+
+/// The last `max` characters of a path, with an ellipsis in front when it is cut: the end is
+/// where the file's name is. As `path_tail` is in gpui.
+export function pathTail(path, max = 64) {
+  const chars = [...path];
+  return chars.length <= max ? path : "…" + chars.slice(chars.length - (max - 1)).join("");
+}
+
+/// One outside program the app runs or talks to, as `ServiceRow` is in gpui:
+/// `serviceRow({ name, description, state, tone, version, busy, actions: [{ label, onClick,
+/// disabled }], trailing, content, message, failed, problems: [{ title, detail }] })`. `trailing`
+/// and `content` are elements (an `updateNotice`, a `pathField`).
+export function serviceRow({ name, description, state, tone = "neutral", version, busy = false, actions = [], trailing, content, message, failed = false, problems = [] } = {}) {
+  const root = element("div", "at-service-row");
+  const head = element("div", "at-service-row__name");
+  head.append(element("span", "at-service-row__title", name));
+  if (trailing) head.append(trailing);
+  root.append(head);
+  if (description) root.append(element("p", "at-service-row__description", description));
+  if (state) {
+    const line = element("div", "at-service-row__state");
+    line.dataset.tone = tone;
+    if (busy) line.append(element("span", "at-spinner"));
+    else line.append(element("span", "at-status-dot"));
+    line.append(element("span", "at-service-row__state-text", state));
+    if (version) line.append(element("span", "at-service-row__version", version));
+    root.append(line);
+  }
+  if (content) root.append(content);
+  if (actions.length) {
+    const row = element("div", "at-service-row__actions");
+    for (const action of actions) {
+      const b = element("button", "at-button at-button--sm", action.label);
+      b.disabled = !!action.disabled;
+      b.addEventListener("click", (event) => action.onClick?.(event));
+      row.append(b);
+    }
+    root.append(row);
+  }
+  if (message) {
+    const said = element("p", "at-service-row__message", message);
+    if (failed) said.dataset.failed = "";
+    root.append(said);
+  }
+  for (const problem of problems) {
+    const box = element("div", "at-service-row__problem");
+    box.append(element("p", "at-service-row__problem-title", problem.title), element("pre", "at-service-row__problem-detail", problem.detail));
+    root.append(box);
+  }
+  return root;
+}
+
+/// The path of an executable or a folder, with Choose and Clear, as `PathField` is in gpui:
+/// `pathField({ path, placeholder, onChoose, onClear, labels: { choose, clear, notSet } })`.
+/// Returns the element; `element.setPath(path)` changes what it shows.
+export function pathField({ path, placeholder, onChoose, onClear, labels = {} } = {}) {
+  const root = element("div", "at-path-field");
+  const text = element("span", "at-path-field__path");
+  root.append(text);
+  if (onChoose) {
+    const choose = element("button", "at-button at-button--sm", labels.choose || "Choose…");
+    choose.addEventListener("click", (event) => onChoose(event));
+    root.append(choose);
+  }
+  let clear;
+  if (onClear) {
+    clear = element("button", "at-button at-button--sm at-button--ghost", labels.clear || "Clear");
+    clear.addEventListener("click", (event) => onClear(event));
+    root.append(clear);
+  }
+  root.setPath = (next) => {
+    path = next;
+    // Left-to-right marks keep the slashes in place under the field's right-to-left overflow.
+    text.textContent = path ? `\u200e${pathTail(path)}\u200e` : placeholder || labels.notSet || "Not set";
+    text.toggleAttribute("data-empty", !path);
+    if (path) text.title = path;
+    else text.removeAttribute("title");
+    if (clear) clear.hidden = !path;
+  };
+  root.setPath(path);
+  return root;
+}
+
+/// A newer version of an outside program and the way to get it, as `UpdateNotice` is in gpui:
+/// `updateNotice({ version, state: "available" | "running" | "done" | "failed", command, onUpdate,
+/// labels })`. Returns the element; `element.setState(state)` moves it along.
+export function updateNotice({ version, state = "available", command, onUpdate, labels = {} } = {}) {
+  const root = element("div", "at-update-notice");
+  root.setState = (next) => {
+    state = next;
+    root.replaceChildren();
+    root.dataset.state = state;
+    if (state === "running") {
+      root.append(element("span", "at-spinner"), element("span", "at-muted", labels.updating || "Updating…"));
+    } else if (state === "done") {
+      root.append(element("span", "at-badge at-badge--success", labels.updated || "Updated"));
+    } else if (state === "failed") {
+      root.append(element("span", "at-badge at-badge--danger", labels.failed || "Update failed"));
+    } else {
+      root.append(element("span", "at-badge at-badge--accent", (labels.available || "{} available").replace("{}", version)));
+      const b = element("button", "at-button at-button--sm at-button--primary");
+      b.append(icon("arrow-up"), document.createTextNode(labels.update || "Update"));
+      if (command) b.dataset.tooltip = command;
+      b.addEventListener("click", (event) => onUpdate?.(event));
+      root.append(b);
+    }
+  };
+  root.setState(state);
+  return root;
+}
+
+/// Stars from none to `max`, as `Rating` is in gpui: `rating(element, { value, max: 5, label,
+/// disabled, onChange })`. A press sets it at once, and pressing the star it ends at clears it;
+/// the arrows step it, Home clears it and End fills it. Fires `atelier:rate` with `{ value }`.
+/// Returns `set(value)` and `value()`.
+export function rating(root, { value = 0, max = 5, label, disabled = false, onChange } = {}) {
+  root.classList.add("at-rating");
+  root.setAttribute("role", "slider");
+  root.setAttribute("aria-valuemin", "0");
+  root.setAttribute("aria-valuemax", String(max));
+  if (label) root.setAttribute("aria-label", label);
+  if (disabled) root.setAttribute("aria-disabled", "true");
+  else root.tabIndex = 0;
+  const stars = [];
+  for (let star = 1; star <= max; star += 1) {
+    const cell = element("span", "at-rating__star");
+    cell.dataset.star = String(star);
+    stars.push(cell);
+  }
+  root.replaceChildren(...stars);
+  const draw = (shown) => {
+    stars.forEach((cell, index) => {
+      const filled = index < shown;
+      if (cell.dataset.filled === String(filled)) return;
+      cell.dataset.filled = String(filled);
+      cell.replaceChildren(icon(filled ? "star" : "star-outline"));
+    });
+  };
+  const set = (next) => {
+    value = Math.max(0, Math.min(max, next));
+    root.setAttribute("aria-valuenow", String(value));
+    if (label) root.dataset.tooltip = `${label}: ${value}/${max}`;
+    draw(value);
+    onChange?.(value);
+    root.dispatchEvent(new CustomEvent("atelier:rate", { bubbles: true, detail: { value } }));
+  };
+  value = Math.max(0, Math.min(max, value));
+  root.setAttribute("aria-valuenow", String(value));
+  draw(value);
+  if (!disabled) {
+    root.addEventListener("click", (event) => {
+      const cell = event.target.closest(".at-rating__star");
+      if (!cell) return;
+      const star = Number(cell.dataset.star);
+      set(star === value ? 0 : star);
+    });
+    root.addEventListener("pointerover", (event) => {
+      const cell = event.target.closest(".at-rating__star");
+      if (cell) draw(Number(cell.dataset.star));
+    });
+    root.addEventListener("pointerleave", () => draw(value));
+    root.addEventListener("keydown", (event) => {
+      const to = { ArrowLeft: value - 1, ArrowDown: value - 1, ArrowRight: value + 1, ArrowUp: value + 1, Home: 0, End: max }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      set(to);
+    });
+  }
+  return { set, value: () => value };
+}
+
+/// How far the pointer must travel before a press is a drag, as `DRAG_THRESHOLD` is in gpui.
+export const DRAG_THRESHOLD = 3;
+
+/// Whether the pointer has moved from `from` to `to` (`{ x, y }`) far enough to mean a drag.
+export function pastDragThreshold(from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  return dx * dx + dy * dy >= DRAG_THRESHOLD * DRAG_THRESHOLD;
+}
+
+/// What a wheel event asks for, as `wheel_intent` is in gpui: "zoom" with Ctrl or Alt (a
+/// trackpad pinch arrives as Ctrl-wheel in browsers), "across" with Shift, otherwise "scroll".
+export function wheelIntent(event) {
+  if (event.ctrlKey || event.altKey) return "zoom";
+  if (event.shiftKey) return "across";
+  return "scroll";
+}
+
+/// The ratio one wheel step zooms by.
+export const ZOOM_STEP = 1.12;
+
+/// One zoom step for a wheel event's `deltaY`: in for a turn up, out for a turn down, `null` for
+/// none (the stationary event a trackpad sends at the end of a gesture).
+export function zoomFactor(deltaY) {
+  if (!Number.isFinite(deltaY) || deltaY === 0) return null;
+  return deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+}
+
+/// A scale on a logarithmic track with its percentage, as `ZoomSlider` is in gpui:
+/// `zoomSlider(element, { scale, min: 0.5, max: 2.5, label, onChange })`. Returns `set(scale)`.
+export function zoomSlider(root, { scale = 1, min = 0.5, max = 2.5, label, onChange } = {}) {
+  root.classList.add("at-zoom");
+  const toFraction = (value) => Math.min(1, Math.max(0, Math.log(value / min) / Math.log(max / min)));
+  const toScale = (fraction) => Math.min(max, Math.max(min, min * Math.pow(max / min, fraction)));
+  const slider = element("input", "at-slider");
+  Object.assign(slider, { type: "range", min: "0", max: "1", step: "0.001" });
+  if (min <= 1 && 1 <= max) slider.dataset.default = String(toFraction(1));
+  if (label) slider.setAttribute("aria-label", label);
+  const readout = element("output", "at-zoom__readout");
+  root.replaceChildren(...(label ? [element("span", "at-zoom__label", label)] : []), slider, readout);
+  const show = () => {
+    readout.textContent = `${Math.round(scale * 100)} %`;
+  };
+  slider.value = String(toFraction(scale));
+  show();
+  slider.addEventListener("input", () => {
+    scale = toScale(Number(slider.value));
+    show();
+    onChange?.(scale);
+    root.dispatchEvent(new CustomEvent("atelier:zoom", { bubbles: true, detail: { scale } }));
+  });
+  hydrate(root);
+  return {
+    set(next) {
+      scale = Math.min(max, Math.max(min, next));
+      slider.value = String(toFraction(scale));
+      slider.dispatchEvent(new Event("input"));
+    },
+  };
+}
+
+/// A mode that is on, which a press turns off, as `ModeChip` is in gpui:
+/// `modeChip({ label, tone: "accent", icon, tooltip, onReset })`. The chip removes itself on
+/// the press and fires `atelier:mode-reset`.
+export function modeChip({ label, tone = "accent", icon: iconName, tooltip = "Turn off", onReset } = {}) {
+  const chip = element("button", `at-badge at-badge--${tone} at-mode-chip`);
+  chip.type = "button";
+  chip.dataset.tooltip = tooltip;
+  if (iconName) chip.append(icon(iconName));
+  chip.append(label);
+  const close = icon("close");
+  close.classList.add("at-mode-chip__close");
+  chip.append(close);
+  chip.addEventListener("click", (event) => {
+    onReset?.(event);
+    chip.dispatchEvent(new CustomEvent("atelier:mode-reset", { bubbles: true }));
+    chip.remove();
+  });
+  return chip;
+}
+
+/// A titled group holding only the rows in use, with an Add menu for the rest, as
+/// `AddableGroup` is in gpui: `addableGroup(element, { title, rows, offers, addLabel, empty,
+/// onAdd(index), onRemove(index), labels })`. `rows` are elements or strings; `offers` are
+/// labels or `{ label, description }`. Returns `update({ rows, offers })` for the next state.
+export function addableGroup(root, { title, rows = [], offers = [], addLabel, empty, onAdd, onRemove, labels = {} } = {}) {
+  root.classList.add("at-addable");
+  const head = element("div", "at-addable__head");
+  head.append(element("span", "at-addable__title", title));
+  const add = element("button", "at-button at-button--ghost at-button--sm");
+  add.type = "button";
+  add.append(icon("plus"), addLabel || labels.add || "Add");
+  head.append(add);
+  const body = element("div", "at-addable__rows");
+  root.replaceChildren(head, body);
+  let open = null;
+  add.addEventListener("click", () => {
+    if (open) return open.close();
+    const box = add.getBoundingClientRect();
+    open = contextMenu({
+      x: box.left,
+      y: box.bottom + 4,
+      items: offers.map((offer, index) => {
+        const { label, description } = typeof offer === "string" ? { label: offer } : offer;
+        return { label, description, onSelect: () => onAdd?.(index) };
+      }),
+      onClose: () => {
+        open = null;
+      },
+    });
+  });
+  const update = (next = {}) => {
+    ({ rows = rows, offers = offers } = next);
+    add.disabled = offers.length === 0;
+    body.replaceChildren();
+    rows.forEach((row, index) => {
+      const line = element("div", "at-addable__row");
+      const content = typeof row === "string" ? element("span", "", row) : row;
+      content.classList.add("at-addable__content");
+      line.append(content);
+      if (onRemove) {
+        const remove = element("button", "at-button at-button--ghost at-button--sm at-button--icon");
+        remove.type = "button";
+        remove.dataset.tooltip = labels.remove || "Remove";
+        remove.setAttribute("aria-label", labels.remove || "Remove");
+        remove.append(icon("minus"));
+        remove.addEventListener("click", () => onRemove(index));
+        line.append(remove);
+      }
+      body.append(line);
+    });
+    if (!rows.length && empty) body.append(element("p", "at-addable__empty", empty));
+    hydrate(body);
+  };
+  update();
+  return { update };
+}
+
+/// The theme's heat ramp read from the page's tokens, as `[r, g, b, a]` stops (0–255).
+function heatRamp(root) {
+  const probe = document.createElement("canvas").getContext("2d");
+  const style = getComputedStyle(root);
+  const stops = [];
+  for (let index = 0; ; index += 1) {
+    const value = style.getPropertyValue(`--at-heat-${index}`).trim();
+    if (!value) break;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = value;
+    probe.fillRect(0, 0, 1, 1);
+    stops.push([...probe.getImageData(0, 0, 1, 1).data]);
+  }
+  return stops.length > 1 ? stops : [[0, 0, 0, 255], [255, 255, 255, 255]];
+}
+
+/// The colour of `value` (0 to 1) on a heat ramp from `heatRamp`, as `heat_color` is in gpui.
+function heatAt(ramp, value) {
+  const scaled = Math.min(1, Math.max(0, value)) * (ramp.length - 1);
+  const index = Math.min(Math.floor(scaled), ramp.length - 2);
+  const t = scaled - index;
+  return ramp[index].map((channel, at) => Math.round(channel + (ramp[index + 1][at] - channel) * t));
+}
+
+/// The names of the twelve pitch classes, from C.
+export const PITCH_CLASSES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+
+/// Which of the twelve notes are sounding, as `viz::ChromaWheel` is in gpui:
+/// `chromaWheel(canvas, { rings, loudest, fifths })` draws `rings` (each twelve levels 0–1, C
+/// first; oldest at the hub, newest on the rim) on a `<canvas class="at-chroma-wheel">`. Returns
+/// `draw({ rings, loudest, fifths })` for the next frame.
+export function chromaWheel(canvas, options = {}) {
+  canvas.classList.add("at-chroma-wheel");
+  let state = { rings: [], loudest: null, fifths: false, ...options };
+  const draw = (next = {}) => {
+    state = { ...state, ...next };
+    const ratio = window.devicePixelRatio || 1;
+    const { width, height } = canvas.getBoundingClientRect();
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const context = canvas.getContext("2d");
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+    const ramp = heatRamp(canvas);
+    const style = getComputedStyle(canvas);
+    const margin = 18;
+    const radius = Math.max(8, Math.min(width, height) / 2 - margin);
+    const hub = radius * 0.22;
+    const cx = width / 2;
+    const cy = height / 2;
+    const rings = state.rings.length ? state.rings : [new Array(12).fill(0)];
+    const step = (radius - hub) / rings.length;
+    const position = (pitch) => (state.fifths ? (pitch * 7) % 12 : pitch % 12);
+    const angle = (at) => (at / 12) * Math.PI * 2 - Math.PI / 2;
+    const half = (Math.PI / 12) * 0.9;
+    rings.forEach((levels, ring) => {
+      const inner = hub + step * ring;
+      const outer = inner + Math.max(step - 0.6, step * 0.5);
+      levels.forEach((level, pitch) => {
+        const middle = angle(position(pitch));
+        const [r, g, b, a] = heatAt(ramp, level);
+        context.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+        context.beginPath();
+        context.arc(cx, cy, outer, middle - half, middle + half);
+        context.arc(cx, cy, inner, middle + half, middle - half, true);
+        context.closePath();
+        context.fill();
+      });
+    });
+    context.font = `${style.getPropertyValue("--at-size-xs") || "11px"} ${style.fontFamily}`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    PITCH_CLASSES.forEach((name, pitch) => {
+      const at = angle(position(pitch));
+      context.fillStyle = style.getPropertyValue(state.loudest === pitch ? "--at-text" : "--at-text-faint");
+      context.fillText(name, cx + (radius + margin * 0.55) * Math.cos(at), cy + (radius + margin * 0.55) * Math.sin(at));
+    });
+  };
+  draw();
+  return { draw };
+}
+
+/// A scrolling spectrum over time, as `viz::Spectrogram` is in gpui:
+/// `spectrogram(canvas, { rows, columns })` returns `push(levels)` (band levels 0–1, lowest
+/// first; the newest column goes on the right and the picture moves left) and `clear()`.
+export function spectrogram(canvas, { rows = 96, columns = 180 } = {}) {
+  canvas.classList.add("at-spectrogram");
+  canvas.width = columns;
+  canvas.height = rows;
+  const context = canvas.getContext("2d");
+  let ramp = heatRamp(canvas);
+  const background = () => {
+    const [r, g, b, a] = heatAt(ramp, 0);
+    context.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+    context.fillRect(0, 0, columns, rows);
+  };
+  background();
+  const column = context.createImageData(1, rows);
+  return {
+    push(levels) {
+      context.drawImage(canvas, -1, 0);
+      for (let row = 0; row < rows; row += 1) {
+        const [r, g, b, a] = heatAt(ramp, levels[rows - 1 - row] ?? 0);
+        column.data.set([r, g, b, a], row * 4);
+      }
+      context.putImageData(column, columns - 1, 0);
+    },
+    clear() {
+      ramp = heatRamp(canvas);
+      background();
+    },
+  };
+}
+
+/// What a run cost, as `agent::RunCost` is in gpui: `runCost({ elapsed, running, input, output,
+/// labels })` makes `<span class="at-run-cost">1:24 · 14k tok</span>` with the split of tokens in
+/// its tooltip. `elapsed` is in seconds. Returns the element; `element.update({ elapsed,
+/// running, input, output })` moves it on.
+export function runCost({ elapsed = 0, running = false, input, output, labels = {} } = {}) {
+  const root = element("span", "at-run-cost");
+  const exact = (count) => count.toLocaleString("en-US");
+  root.update = (next = {}) => {
+    ({ elapsed = elapsed, running = running, input = input, output = output } = next);
+    let text = formatElapsed(elapsed);
+    if (input != null && output != null) {
+      text += ` · ${formatCount(input + output)} tok`;
+      root.dataset.tooltip = (labels.tokensInOut || "{} tokens in · {} out").replace("{}", exact(input)).replace("{}", exact(output));
+    }
+    root.textContent = text;
+    root.toggleAttribute("data-running", running);
+  };
+  root.update();
+  return root;
 }

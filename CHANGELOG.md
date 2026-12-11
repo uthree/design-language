@@ -14,6 +14,271 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: run cost
+
+### Added
+
+- `agent::RunCost`: what a run took on the card of what it made, "1:24 · 14k tok", counting
+  while `running`, with the tokens in and out in its tooltip (`Strings::tokens_in_out`).
+  `agent::format_exact` writes a count with its thousands apart.
+
+### Workarounds you can delete
+
+- Time and token badges of your own on candidate cards (Auris: `ui/song_workshop.rs`).
+
+### Web
+
+- `runCost({ elapsed, running, input, output })`, `.at-run-cost`.
+
+## Unreleased: chroma wheel and spectrogram
+
+### Added
+
+- `viz::ChromaWheel`: the twelve pitch classes as a clock face with time running outwards in
+  rings, the loudest name picked out, in semitones or (`fifths`) a circle of fifths.
+  `viz::PITCH_CLASSES` and `viz::chroma_position`.
+- `viz::Spectrogram` and `viz::SpectrogramHistory` (`push_column`, `clear`): a scrolling
+  spectrogram painted as one image, rebuilt only when a column arrives or the theme changes.
+
+### Workarounds you can delete
+
+- A chromagram face and a spectrogram texture of your own (Auris: `ui/visualizer.rs`'s
+  `paint_chroma_wheel`, `chroma_cell`, `heat_image`).
+
+### Web
+
+- `chromaWheel(canvas, ..)`, `spectrogram(canvas, ..)`, `PITCH_CLASSES`.
+
+## Unreleased: groups you add to
+
+### Added
+
+- `AddableGroup`: a titled group that shows only the rows in use, each with a remove button, and
+  an Add button whose menu offers the rest (`offers`, `offer_described`, `on_add`, `on_remove`,
+  `empty`). `Strings::add` and `Strings::remove_row` in English and Japanese.
+
+### Workarounds you can delete
+
+- An "+ add" menu and removable rows of your own (Auris: `ui/techniques.rs`).
+
+### Web
+
+- `addableGroup(element, { title, rows, offers, addLabel, empty, onAdd, onRemove })`,
+  `.at-addable`.
+
+## Unreleased: mode chips
+
+### Added
+
+- `ModeChip`: a mode that is on, shown only while it is, that a press turns off ("MIDI +1 oct",
+  "Voice input"). `Strings::turn_off` is its default tooltip.
+
+### Workarounds you can delete
+
+- Pressable badges of your own in a transport (Auris: `ui/transport_bar.rs`'s octave and voice
+  input chips).
+
+### Web
+
+- `modeChip({ label, tone, icon, tooltip, onReset })`, `button.at-mode-chip`.
+
+## Unreleased: dialogs with lists and names
+
+### Added
+
+- `Dialog::item` / `items` with `DialogItem` (`detail`, `tone`): lines under the body in a list
+  that scrolls, for a question that depends on them ("Export with silent parts?").
+- `Dialog::field(label, field)` and `Dialog::error`: a labelled field for a name, with what is
+  wrong with it under it while the dialog stays open.
+
+### Workarounds you can delete
+
+- Prompt and list dialogs of your own (Auris: `ui/prompt.rs`, `ui/silent_export.rs`,
+  `ui/missing_assets.rs`).
+
+### Web
+
+- `openDialog({ items, field })`; `.at-dialog__list`, `.at-dialog__item`.
+
+## Unreleased: wheel, drag and zoom
+
+### Added
+
+- `atelier::gestures`: `wheel_intent` (Ctrl or Alt zooms, Shift scrolls across), `zoom_factor`
+  (ignores the stationary event a trackpad ends a gesture with), `zoom_about`,
+  `zoom_to_fraction` / `fraction_to_zoom`, `DRAG_THRESHOLD` (3 px) and `past_drag_threshold`.
+- `ZoomSlider`: a scale on a logarithmic track (0.5 to 2.5 by default) with its percentage.
+- `TileGrid`: tiles in as many columns as the width takes, sized by `min_tile_width` × `scale`.
+
+### Changed
+
+- `NodeCanvas` scrolls across under Shift-wheel and no longer pans on a Ctrl- or Alt-wheel.
+
+### Workarounds you can delete
+
+- Wheel and drag rules of your own (Auris: `gestures.rs`'s `wheel_action`, `wheel_zoom_factor`,
+  `DRAG_THRESHOLD`; `ui/track_grid.rs`'s tile scale, slider and column count).
+
+### Web
+
+- `wheelIntent`, `zoomFactor`, `pastDragThreshold`, `zoomSlider()`, `.at-zoom`, `.at-tile-grid`.
+
+## Unreleased: ratings
+
+### Added
+
+- `Rating`: stars from none to `max` (5) that a press sets at once; pressing the last lit star
+  clears it (`rating_after_press`). Arrows, Home and End step it once Tab reaches it, the stars
+  under the pointer preview a press, and without `on_change` it keeps its own value.
+- `IconName::Star` and `IconName::StarOutline`.
+
+### Workarounds you can delete
+
+- Stars drawn from text or icons of your own on a take card (Auris: `ui/song_workshop.rs`'s
+  candidate cards).
+
+### Web
+
+- `rating(element, { value, max, label, disabled, onChange })`, `.at-rating`; the `star` and
+  `star-outline` icons.
+
+## Unreleased: an empty conversation
+
+### Added
+
+- `AgentPanel::centred(empty)`: while the conversation has no messages the composer stands in
+  the middle of the panel, under `AgentPanel::heading` and `hint` if given, with the empty state
+  below; the first message moves it back to the foot. The heading says what the conversation is
+  for, not a greeting.
+
+### Workarounds you can delete
+
+- A layout of your own that moves the composer between the middle and the foot (Auris:
+  `ui/song_workshop.rs`'s empty-conversation branch with its greeting).
+
+### Web
+
+- `.at-agent-start`, `.at-agent-start__heading`, `.at-agent-start__below`.
+
+## Unreleased: outside programs
+
+### Added
+
+- `ServiceRow`: one outside program the app runs or talks to, as Settings lists them: name,
+  description, a state dot (a spinner while `busy`) with its version, a slot for fields, actions,
+  a last message and problems with the program's own output.
+- `PathField`: an executable or folder path with Choose and Clear, keeping the end of a long path
+  (`path_tail`) and showing the whole in a tooltip.
+- `UpdateNotice` and `UpdateState`: a newer version and the button that installs it, then its
+  progress and result.
+- `Strings::{dismiss, choose, clear, not_set, update_available, update, updating, updated,
+  update_failed}` in English and Japanese.
+
+### Workarounds you can delete
+
+- Hand-built rows for engines and agent CLIs, their path fields and update badges (Auris:
+  `settings_window/voicevox_engine.rs`, `settings_window/agent.rs`'s `agent_provider_row`,
+  `agent_provider_status`, `problem`).
+
+### Web
+
+- `serviceRow()`, `pathField()`, `pathTail()`, `updateNotice()`; `.at-service-row`,
+  `.at-path-field`, `.at-update-notice`.
+
+## Unreleased: drop targets
+
+### Added
+
+- `DropZone`: a region that takes files dragged in from the desktop. It reads files by
+  extension (`accepts`), lights its border only while a drag holding one it reads is over it,
+  and calls `on_drop` with `DroppedFiles { accepted, rejected }`. `hint` draws an empty zone as a
+  dashed box; `ring` lays it over a whole window or panel. `sort_dropped` is the split it uses.
+
+### Workarounds you can delete
+
+- A window-wide drop ring, `drag_over::<ExternalPaths>` styles and a split of dropped paths by
+  extension (Auris: `ui/root.rs`'s `render_drop_ring`, `ui/drop.rs`'s `sort_dropped`, the drum
+  pads' list and row drops).
+
+### Web
+
+- `dropZone(element, { accepts, hint, onDrop })`, `.at-drop-zone`.
+
+## Unreleased: banners
+
+### Added
+
+- `Banner`: a strip across the top of a window or panel that holds a state until it ends, in a
+  tone's wash with its mark, with up to a couple of `action`s and an optional close button
+  (`on_dismiss`). `Strings::dismiss` names that button.
+
+### Workarounds you can delete
+
+- A strip of your own over a panel that says a mode is on and offers the way out (Auris: the
+  history panel's "hearing" row), or a status-line message repeated so it is not lost.
+
+### Web
+
+- `banner({ message, tone, icon, actions, dismissible })`, `.at-banner[data-tone]`.
+
+## Unreleased: version history
+
+### Added
+
+- `VersionList` and `VersionRow`: a document's past in sections (the edits an Undo walked back
+  from, then the versions, newest first). A row shows its name or why it was kept, when, a muted
+  detail and the person's note; the chosen one opens on what has changed since
+  (`changes`, or `changes_failed`) and its actions. `trailing` puts a control at a row's end.
+
+### Workarounds you can delete
+
+- A history panel of your own with rows that expand on their changes (Auris:
+  `ui/history_panel.rs`'s `render_history` and `version_row`).
+
+### Web
+
+- `versionList(root, { sections, selected, empty, error })`, `.at-version-list`.
+
+## Unreleased: scrollbars
+
+### Added
+
+- `Scrollbar::vertical(id, &handle)` and `Scrollbar::horizontal`: a thin bar along a scrolled
+  panel's edge, read from its `ScrollHandle`. The thumb is the part in view (never shorter than
+  24 px); a drag on it scrolls and a press on the track pages towards the press. It draws nothing
+  while everything fits. `scrollbar_thumb`, `scrollbar_dragged`, `scrollbar_paged` and
+  `SCROLLBAR_THICKNESS` (9 px) are exported for a bar drawn by hand.
+
+### Workarounds you can delete
+
+- A scrollbar of your own over a scrolled panel, with its thumb arithmetic and drag (Auris:
+  `ui/scrollbars.rs` and `widgets::scrollbar*`).
+
+### Web
+
+- `.at-scroll` gives an element that scrolls the same thin bar and thumb.
+
+## Unreleased: menus that open where they are asked for
+
+### Added
+
+- `ContextMenu`: a menu opened at a point, for a right-click or a "+ Add" button. It lays itself
+  over the window, moves in from the window's edges and scrolls when taller, takes focus on its
+  first row that can be pressed, moves with Up, Down, Home and End, and calls `on_dismiss` on
+  Escape, a press outside it, or after a row is pressed. `title`, `heading`, `separator`,
+  `min_width` and `width`; `MENU_CONTEXT` is its key context.
+- `MenuItem::track_focus`, so a menu can move focus between its rows.
+
+### Workarounds you can delete
+
+- A menu of your own with an anchor, viewport clamping, arrow-key highlighting and a press-out
+  to close (Auris: `ui/context_menu/menu.rs`): build it as a `ContextMenu` of `MenuItem`s.
+
+### Web
+
+- `contextMenu({ x, y, title, items, minWidth, onClose })` opens the same menu at a point, as
+  `.at-context-menu`; menus that open are no longer listed as not yet ported.
+
 ## Unreleased: tool groups start closed
 
 ### Changed
