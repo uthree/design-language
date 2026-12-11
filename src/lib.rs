@@ -61,6 +61,7 @@ mod overlay;
 pub mod plot;
 mod preferences;
 mod progress;
+mod scrollbar;
 mod selectable;
 mod stat;
 mod strings;
@@ -113,6 +114,9 @@ pub use preferences::{
 pub use progress::{
     ProgressBar, ProgressRing, Skeleton, StepList, StepState, TaskProgress, TaskState,
     skeleton_paragraph,
+};
+pub use scrollbar::{
+    SCROLLBAR_THICKNESS, Scrollbar, scrollbar_dragged, scrollbar_paged, scrollbar_thumb,
 };
 pub use selectable::{
     BLOCK_SEPARATOR, CopySelection, LINE_SEPARATOR, LinkHandler, SELECTABLE_CONTEXT, SelectAll,

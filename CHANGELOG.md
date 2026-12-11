@@ -14,6 +14,25 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: scrollbars
+
+### Added
+
+- `Scrollbar::vertical(id, &handle)` and `Scrollbar::horizontal`: a thin bar along a scrolled
+  panel's edge, read from its `ScrollHandle`. The thumb is the part in view (never shorter than
+  24 px); a drag on it scrolls and a press on the track pages towards the press. It draws nothing
+  while everything fits. `scrollbar_thumb`, `scrollbar_dragged`, `scrollbar_paged` and
+  `SCROLLBAR_THICKNESS` (9 px) are exported for a bar drawn by hand.
+
+### Workarounds you can delete
+
+- A scrollbar of your own over a scrolled panel, with its thumb arithmetic and drag (Auris:
+  `ui/scrollbars.rs` and `widgets::scrollbar*`).
+
+### Web
+
+- `.at-scroll` gives an element that scrolls the same thin bar and thumb.
+
 ## Unreleased: menus that open where they are asked for
 
 ### Added

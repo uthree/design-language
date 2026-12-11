@@ -63,3 +63,16 @@ card("Context menu", (section) => {
     });
   }
 });
+
+// Scrollbar: a panel taller than its box.
+card("Scrollbar", (section) => {
+  const list = document.createElement("div");
+  list.className = "at-scroll studio-scroll";
+  for (let index = 1; index <= 40; index++) {
+    const row = document.createElement("div");
+    row.className = "at-list-item";
+    row.textContent = `Take ${index}`;
+    list.append(row);
+  }
+  section.append(list);
+});

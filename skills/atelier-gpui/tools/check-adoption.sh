@@ -156,6 +156,8 @@ check warn 'KeyBinding::new\("(space|enter)",[^)]*None\)' \
 # Menus, scrolling and other parts taken from Auris (December 2026).
 check warn 'struct ContextMenu\b' \
     "a menu of your own that opens at a point: atelier::ContextMenu positions it inside the window, moves focus with the arrows and closes on Escape, a press outside or a chosen row."
+check warn 'fn scrollbar_(thumb|dragged|pressed)\b|SCROLLBAR_THICKNESS: *Pixels' \
+    "a scrollbar of your own: atelier::Scrollbar::vertical(id, &scroll_handle) draws it from the panel's ScrollHandle, with the same arithmetic exported as scrollbar_thumb / scrollbar_dragged / scrollbar_paged."
 
 # Theme.
 check error 'has_global::<atelier::Theme>' \

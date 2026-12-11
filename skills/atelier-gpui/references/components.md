@@ -507,6 +507,15 @@ with the whole text in a tooltip. Pressing one never drags the node; it selects 
 `InlineEdit` over `book.get(&NodeCanvas::comment_key(node, index), window)` with a multiline
 `TextInput`, then write the text back with `update_node` (`examples/node_editor.rs` does).
 
+## Scrolling
+
+A panel that scrolls shows where it is with a `Scrollbar`: give the scrolled `div` an id,
+`overflow_y_scroll()` and `track_scroll(&handle)` (a `ScrollHandle` kept in the view), and put
+`Scrollbar::vertical(id, &handle)` beside it in a `relative()` parent. It lays itself along the
+right edge (`horizontal` along the bottom), draws nothing while everything fits, scrolls on a
+drag of its thumb and pages on a press of its track. `scrollbar_thumb`, `scrollbar_dragged` and
+`scrollbar_paged` are its arithmetic, for a bar drawn by hand over a canvas.
+
 ## Overlays
 
 `Popover::new().w(..).child(MenuItem::new(id, "Duplicate").shortcut("Ctrl+D").on_click(..))`,

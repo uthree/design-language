@@ -8,13 +8,13 @@
 mod common;
 
 use atelier::{
-    ActiveTheme, Appearance, Button, ContextMenu, Direction, IconName, Label, MenuItem,
-    SectionHeader, TextColor, TextSize, TitleBar, WindowFrame,
+    ActiveTheme, Appearance, Button, ContextMenu, Direction, IconName, Label, ListItem, MenuItem,
+    Scrollbar, SectionHeader, TextColor, TextSize, TitleBar, WindowFrame,
 };
 use common::Themed;
 use gpui::{
     AnyElement, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, Styled, Window, div, point, prelude::*, px,
+    Render, ScrollHandle, Styled, Window, div, point, prelude::*, px,
 };
 
 struct Parts {
@@ -26,6 +26,8 @@ struct Parts {
     muted: bool,
     /// What the menu last did, said under the clip.
     said: &'static str,
+    /// The takes list that scrolls, with its bar.
+    takes: ScrollHandle,
 }
 
 impl Themed for Parts {
@@ -92,6 +94,29 @@ impl Parts {
             .into_any_element()
     }
 
+    fn scroll_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        div()
+            .relative()
+            .w(px(320.))
+            .h(px(180.))
+            .rounded(theme.shape.radius_sm)
+            .border_1()
+            .border_color(theme.colors.border)
+            .child(
+                div()
+                    .id("takes")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.takes)
+                    .children((1..=40).map(|take| {
+                        ListItem::new(("take", take as usize), format!("Take {take}"))
+                    })),
+            )
+            .child(Scrollbar::vertical("takes-bar", &self.takes))
+            .into_any_element()
+    }
+
     fn context_menu(&self, cx: &mut Context<Self>) -> Option<ContextMenu> {
         let at = self.menu_at?;
         let say = |what: &'static str| {
@@ -153,6 +178,7 @@ impl Render for Parts {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let menu = self.menu_demo(cx);
+        let scroll = self.scroll_demo(cx);
         let switch = common::theme_switch(self, cx);
         WindowFrame::new()
             .font(theme.typography.ui.clone())
@@ -177,7 +203,8 @@ impl Render for Parts {
                     .flex()
                     .flex_col()
                     .gap(theme.spacing.xl)
-                    .child(Self::section("Context menu", menu, cx)),
+                    .child(Self::section("Context menu", menu, cx))
+                    .child(Self::section("Scrollbar", scroll, cx)),
             )
             .children(self.context_menu(cx))
     }
@@ -191,5 +218,6 @@ fn main() {
         looping: true,
         muted: false,
         said: "Right-click the clip, or press the button.",
+        takes: ScrollHandle::new(),
     })
 }
