@@ -9,17 +9,24 @@ mod common;
 
 use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
 use atelier::{
-    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, Divider,
-    DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, ProviderLogo, Rating,
-    Scrollbar, SectionHeader, ServiceRow, TextColor, TextSize, TileGrid, TitleBar, Tone,
-    UpdateNotice, UpdateState, VersionList, VersionRow, WheelIntent, WindowFrame, ZoomSlider,
-    wheel_intent, zoom_factor,
+    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Dialog, DialogItem,
+    Direction, Divider, DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField,
+    ProviderLogo, Rating, Scrollbar, SectionHeader, ServiceRow, TextColor, TextField, TextInput,
+    TextInputEvent, TextSize, TileGrid, TitleBar, Tone, UpdateNotice, UpdateState, VersionList,
+    VersionRow, WheelIntent, WindowFrame, ZoomSlider, wheel_intent, zoom_factor,
 };
 use common::Themed;
 use gpui::{
-    AnyElement, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, ScrollHandle, ScrollWheelEvent, Styled, Window, div, point, prelude::*, px,
+    AnyElement, AppContext, Context, Entity, Focusable, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement, Pixels, Point, Render, ScrollHandle, ScrollWheelEvent, SharedString, Styled,
+    Window, div, point, prelude::*, px,
 };
+
+#[derive(Clone, Copy)]
+enum DialogShown {
+    Silent,
+    Name,
+}
 
 struct Parts {
     choice: (Direction, Appearance),
@@ -31,6 +38,11 @@ struct Parts {
     stars: [u8; 3],
     /// How large the track tiles are.
     tile_scale: f32,
+    /// The dialog open, if one is.
+    dialog: Option<DialogShown>,
+    version_name: Entity<TextInput>,
+    name_error: Option<SharedString>,
+    named: SharedString,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -322,6 +334,117 @@ impl Parts {
                 ),
             )
             .into_any_element()
+    }
+
+    fn dialogs_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        div()
+            .flex()
+            .items_center()
+            .gap(theme.spacing.sm)
+            .child(
+                Button::new("export", "Export…").on_click(cx.listener(|this, _, _, cx| {
+                    this.dialog = Some(DialogShown::Silent);
+                    cx.notify();
+                })),
+            )
+            .child(
+                Button::new("name-version", "Name this version…").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.dialog = Some(DialogShown::Name);
+                        this.name_error = None;
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(
+                Label::new(self.named.clone())
+                    .size(TextSize::Small)
+                    .color(TextColor::Muted),
+            )
+            .into_any_element()
+    }
+
+    fn name_version(&mut self, cx: &mut Context<Self>) {
+        let name = self.version_name.read(cx).text().trim().to_string();
+        if name.is_empty() {
+            self.name_error = Some("Type a name for this version.".into());
+        } else if name == "Mix 2" {
+            self.name_error = Some("A version is already called “Mix 2”.".into());
+        } else {
+            self.named = format!("Named “{name}”.").into();
+            self.dialog = None;
+        }
+        cx.notify();
+    }
+
+    fn dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let close = cx.listener(|this, _: &(), _, cx| {
+            this.dialog = None;
+            cx.notify();
+        });
+        match self.dialog? {
+            DialogShown::Silent => Some(
+                Dialog::new("silent", "Export with silent parts?")
+                    .icon(IconName::Alert, Tone::Warning)
+                    .body("These parts will make no sound in the exported file.")
+                    .item(
+                        DialogItem::new("Strings")
+                            .detail("SoundFont Strings.sf2 is missing")
+                            .tone(Tone::Warning),
+                    )
+                    .item(
+                        DialogItem::new("Choir")
+                            .detail("The voice engine is not running")
+                            .tone(Tone::Warning),
+                    )
+                    .item(DialogItem::new("Guide vocal").detail("Muted"))
+                    .on_dismiss(close)
+                    .action(Button::new("silent-cancel", "Cancel").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.dialog = None;
+                            cx.notify();
+                        },
+                    )))
+                    .action(
+                        Button::new("silent-export", "Export anyway")
+                            .primary()
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.dialog = None;
+                                this.named = "Exported with 3 silent parts.".into();
+                                cx.notify();
+                            })),
+                    )
+                    .into_any_element(),
+            ),
+            DialogShown::Name => {
+                let input = self.version_name.read(cx);
+                let field = TextField::new()
+                    .placeholder("Version name")
+                    .empty(input.is_empty())
+                    .focused(input.is_focused(window))
+                    .child(self.version_name.clone());
+                let mut dialog = Dialog::new("name", "Name this version")
+                    .field("Name", field)
+                    .initial_focus(&self.version_name.focus_handle(cx))
+                    .on_dismiss(close)
+                    .action(Button::new("name-cancel", "Cancel").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.dialog = None;
+                            cx.notify();
+                        },
+                    )))
+                    .action(
+                        Button::new("name-save", "Name")
+                            .primary()
+                            .on_click(cx.listener(|this, _, _, cx| this.name_version(cx))),
+                    );
+                if let Some(error) = self.name_error.clone() {
+                    dialog = dialog.error(error);
+                }
+                Some(dialog.into_any_element())
+            }
+        }
     }
 
     fn tiles_demo(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -631,7 +754,7 @@ impl Parts {
 use gpui::App;
 
 impl Render for Parts {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let menu = self.menu_demo(cx);
         let scroll = self.scroll_demo(cx);
@@ -641,6 +764,8 @@ impl Render for Parts {
         let conversation = self.conversation_demo(cx);
         let rating = self.rating_demo(cx);
         let tiles = self.tiles_demo(cx);
+        let dialogs = self.dialogs_demo(cx);
+        let dialog = self.dialog(window, cx);
         let banners = div()
             .flex()
             .flex_col()
@@ -698,6 +823,7 @@ impl Render for Parts {
                             ("Empty conversation", conversation),
                             ("Rating", rating),
                             ("Tiles", tiles),
+                            ("Dialogs", dialogs),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -705,40 +831,68 @@ impl Render for Parts {
                     ),
             )
             .children(self.context_menu(cx))
+            .children(dialog)
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let menu = args.iter().any(|arg| arg == "--menu");
+    // `--dialog silent|name` opens a dialog, for screenshots.
+    let dialog_at = args
+        .iter()
+        .position(|arg| arg == "--dialog")
+        .and_then(|at| args.get(at + 1))
+        .and_then(|which| match which.as_str() {
+            "silent" => Some(DialogShown::Silent),
+            "name" => Some(DialogShown::Name),
+            _ => None,
+        });
     // `--only "Banners"` shows one section, for screenshots.
     let only: Option<&'static str> = args
         .iter()
         .position(|arg| arg == "--only")
         .and_then(|at| args.get(at + 1))
         .map(|title| &*title.clone().leak());
-    common::run("Studio parts", 1100., 820., move |choice, _cx| Parts {
-        choice,
-        only,
-        menu_at: menu.then(|| point(px(60.), px(150.))),
-        looping: true,
-        muted: false,
-        said: "Right-click the clip, or press the button.",
-        takes: ScrollHandle::new(),
-        version: Some(1),
-        hearing: Some(1),
-        undone: true,
-        pads: vec![
-            "Kick.wav".into(),
-            "Snare.wav".into(),
-            "Hat closed.wav".into(),
-        ],
-        dropped: "Drag audio files from the desktop onto the pads.".into(),
-        engine_running: true,
-        engine_path: Some("/opt/voicevox_engine/linux-cpu/run"),
-        update: UpdateState::Available,
-        started: false,
-        stars: [4, 0, 2],
-        tile_scale: 1.,
+    common::run("Studio parts", 1100., 820., move |choice, cx| {
+        let version_name = cx.new(|cx| TextInput::new(cx).with_text("Mix 2", cx));
+        // Return in the name field answers the dialog, as its Name button does.
+        cx.subscribe(
+            &version_name,
+            |this: &mut Parts, _, event: &TextInputEvent, cx| {
+                if matches!(event, TextInputEvent::Submit) {
+                    this.name_version(cx);
+                }
+            },
+        )
+        .detach();
+        Parts {
+            choice,
+            only,
+            menu_at: menu.then(|| point(px(60.), px(150.))),
+            looping: true,
+            muted: false,
+            said: "Right-click the clip, or press the button.",
+            takes: ScrollHandle::new(),
+            version: Some(1),
+            hearing: Some(1),
+            undone: true,
+            pads: vec![
+                "Kick.wav".into(),
+                "Snare.wav".into(),
+                "Hat closed.wav".into(),
+            ],
+            dropped: "Drag audio files from the desktop onto the pads.".into(),
+            engine_running: true,
+            engine_path: Some("/opt/voicevox_engine/linux-cpu/run"),
+            update: UpdateState::Available,
+            started: false,
+            stars: [4, 0, 2],
+            tile_scale: 1.,
+            dialog: dialog_at,
+            version_name,
+            name_error: None,
+            named: "No version named yet.".into(),
+        }
     })
 }

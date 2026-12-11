@@ -1400,7 +1400,13 @@ export function chat(root, { panel = false, logo = null, strings = {}, openAttac
 /// action pressed, or `null` on Escape. `actions` run from the safe choice to the one the dialog
 /// exists for: `[{ label, value, variant: "primary" | "danger" | "ghost", leading, focus }]`;
 /// the one marked `focus` (else the first) takes focus. `content` is any extra element.
-export function openDialog({ title, body, icon: iconName, tone = "warning", content, actions = [] }) {
+///
+/// `items: [{ text, detail, tone }]` lists lines under the body in a list that scrolls, as
+/// `Dialog::item` does. `field: { label, value, placeholder, check(text) }` puts a labelled text
+/// field under them that takes focus; an action other than a leading one or a `value` of `null`
+/// first asks `check`, and while it returns an error message the dialog stays open and shows it
+/// under the field (`Dialog::error`). With a field the dialog resolves with `{ value, text }`.
+export function openDialog({ title, body, icon: iconName, tone = "warning", content, items = [], field, actions = [] }) {
   const dialog = element("dialog", "at-dialog");
   const heading = element("h2", "at-dialog__title");
   if (iconName) {
@@ -1411,6 +1417,35 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
   heading.append(title);
   dialog.append(heading);
   if (body) dialog.append(element("p", "at-dialog__body", body));
+  if (items.length) {
+    const list = element("ul", "at-dialog__list");
+    for (const item of items) {
+      const { text, detail, tone: lineTone = "neutral" } = typeof item === "string" ? { text: item } : item;
+      const line = element("li", "at-dialog__item");
+      line.dataset.tone = lineTone;
+      const words = element("div", "at-dialog__item-text", text);
+      if (detail) words.append(element("small", "at-dialog__item-detail", detail));
+      line.append(words);
+      list.append(line);
+    }
+    dialog.append(list);
+  }
+  let input;
+  let fieldError;
+  if (field) {
+    const wrap = element("div", "at-form-field");
+    const id = `at-dialog-field-${Math.random().toString(36).slice(2)}`;
+    const label = element("label", "", field.label);
+    label.htmlFor = id;
+    const box = element("div", "at-field");
+    input = element("input");
+    Object.assign(input, { id, type: "text", value: field.value || "", placeholder: field.placeholder || "" });
+    box.append(input);
+    fieldError = element("div", "at-form-field__error");
+    fieldError.hidden = true;
+    wrap.append(label, box, fieldError);
+    dialog.append(wrap);
+  }
   if (content) dialog.append(content);
   const footer = element("div", "at-dialog__footer");
   const leading = actions.filter((action) => action.leading);
@@ -1420,7 +1455,19 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
     const variant = action.variant ? ` at-button--${action.variant}` : "";
     const b = element("button", `at-button${variant}`, action.label);
     b.disabled = Boolean(action.disabled);
-    b.addEventListener("click", () => dialog.close(String(buttons.indexOf(b))));
+    b.addEventListener("click", () => {
+      if (input && !action.leading && action.value != null) {
+        const problem = field.check?.(input.value);
+        if (problem) {
+          fieldError.replaceChildren(icon("alert"), problem);
+          fieldError.hidden = false;
+          input.setAttribute("aria-invalid", "true");
+          input.focus();
+          return;
+        }
+      }
+      dialog.close(String(buttons.indexOf(b)));
+    });
     buttons.push(b);
     return { b, action };
   };
@@ -1431,7 +1478,21 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
   document.body.append(dialog);
   dialog.showModal();
   const first = made.find(({ action }) => action.focus) || made.find(({ b }) => !b.disabled);
-  first?.b.focus();
+  if (input) {
+    input.focus();
+    input.select();
+    // Return answers with the action the dialog exists for, the last one.
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        made.at(-1)?.b.click();
+      }
+    });
+    input.addEventListener("input", () => {
+      fieldError.hidden = true;
+      input.removeAttribute("aria-invalid");
+    });
+  } else first?.b.focus();
   // A press on the scrim, outside the card, dismisses like Escape.
   dialog.addEventListener("mousedown", (event) => {
     if (event.target === dialog) {
@@ -1444,7 +1505,8 @@ export function openDialog({ title, body, icon: iconName, tone = "warning", cont
     dialog.addEventListener("close", () => {
       const index = dialog.returnValue === "" ? -1 : Number(dialog.returnValue);
       dialog.remove();
-      resolve(index >= 0 ? made[index].action.value : null);
+      const value = index >= 0 ? made[index].action.value : null;
+      resolve(input ? { value, text: input.value } : value);
     });
   });
 }

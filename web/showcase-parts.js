@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, openDialog, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -297,4 +297,48 @@ card("Tiles", (section) => {
     slider.set(scale * factor);
   }, { passive: false });
   section.append(sizer, grid);
+});
+
+// Dialog::item and Dialog::field: a list the person reads before answering, and a name that
+// keeps the dialog open while it is taken.
+card("Dialogs", (section) => {
+  const said = document.createElement("p");
+  said.className = "at-muted";
+  said.textContent = "No version named yet.";
+  const exportButton = document.createElement("button");
+  exportButton.className = "at-button";
+  exportButton.textContent = "Export…";
+  exportButton.addEventListener("click", async () => {
+    const answer = await openDialog({
+      title: "Export with silent parts?",
+      icon: "alert",
+      body: "These parts will make no sound in the exported file.",
+      items: [
+        { text: "Strings", detail: "SoundFont Strings.sf2 is missing", tone: "warning" },
+        { text: "Choir", detail: "The voice engine is not running", tone: "warning" },
+        { text: "Guide vocal", detail: "Muted" },
+      ],
+      actions: [{ label: "Cancel", value: null }, { label: "Export anyway", value: "export", variant: "primary" }],
+    });
+    if (answer) said.textContent = "Exported with 3 silent parts.";
+  });
+  const nameButton = document.createElement("button");
+  nameButton.className = "at-button";
+  nameButton.textContent = "Name this version…";
+  nameButton.addEventListener("click", async () => {
+    const answer = await openDialog({
+      title: "Name this version",
+      field: {
+        label: "Name",
+        value: "Mix 2",
+        check: (text) => (!text.trim() ? "Type a name for this version." : text.trim() === "Mix 2" ? "A version is already called “Mix 2”." : null),
+      },
+      actions: [{ label: "Cancel", value: null }, { label: "Name", value: "name", variant: "primary" }],
+    });
+    if (answer?.value) said.textContent = `Named “${answer.text.trim()}”.`;
+  });
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(exportButton, nameButton);
+  section.append(row, said);
 });

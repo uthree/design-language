@@ -94,6 +94,7 @@ Class names follow the Rust components, and modifiers follow their builders:
 | `Composer`, `ContextChip`, user and assistant messages | `.at-composer`, `.at-context-chip`, `.at-user-message`, `.at-assistant-message` |
 | `AgentPanel::centred`, `heading`, `hint` (an empty conversation) | `.at-agent-start` holding `.at-agent-start__heading`, the `.at-composer` and `.at-agent-start__below` |
 | `Dialog`, `ApprovalDialog` (`Decision`) | `openDialog({ title, body, icon, tone, content, actions })` and `approvalDialog({ title, body, command, allowLabel, destructive, offerAlways, reviewing })` from `atelier.js`, resolving with the answer; `dialog.at-dialog` with `::backdrop` in `--at-scrim` |
+| `Dialog::item`, `items`, `DialogItem`, `Dialog::field`, `error` | `openDialog({ items: [{ text, detail, tone }], field: { label, value, placeholder, check } })` (with a field it resolves with `{ value, text }`); `.at-dialog__list`, `.at-dialog__item[data-tone]`, the field in `.at-form-field` with `.at-form-field__error` |
 | `PermissionPicker`, `PermissionMode` | `permissionPicker(element, { mode, modes, labels })`, firing `atelier:permission`; `PERMISSION_MODES` |
 | `AgentActivity`, `AgentPhase` | `activity(element, { phase, detail, progress, elapsed, rate, tokens, context, labels })`; `.at-activity`; `AGENT_PHASES` |
 | `PlanView`, `StepList` | `planView(element, { title, steps, open })`, firing `atelier:toggle`; `.at-plan`, `ol.at-steps > li.at-step--done/running/pending/failed/skipped` |

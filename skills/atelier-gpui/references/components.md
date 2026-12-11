@@ -395,6 +395,14 @@ missing SoundFont, a read-only document — is a `Banner` across the top of the 
 `.on_dismiss(..)` for one the person may put away. The `StatusBar` reports what just happened
 and the next message replaces it; a question that must be answered first is a `Dialog`.
 
+A `Dialog` whose answer depends on a list ("These parts will make no sound") shows it with
+`.item(DialogItem::new("Strings").detail("SoundFont Strings.sf2 is missing").tone(Tone::Warning))`
+or `.items(lines)`: a list that scrolls past about eight lines, so the actions stay on screen.
+One that asks for a name takes `.field("Name", TextField::new()..child(input))` with
+`.initial_focus(&input.focus_handle(cx))`; on a name it cannot take, keep it open and add
+`.error("A version is already called “Mix 2”.")` under the field, and answer it on the input's
+`TextInputEvent::Submit` as on its last action.
+
 ## Media and choices
 
 - `AudioPlayer::new(id, position, "1:32", "2:00").peaks(peaks).playing(bool).volume(v)` — a

@@ -14,6 +14,24 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: dialogs with lists and names
+
+### Added
+
+- `Dialog::item` / `items` with `DialogItem` (`detail`, `tone`): lines under the body in a list
+  that scrolls, for a question that depends on them ("Export with silent parts?").
+- `Dialog::field(label, field)` and `Dialog::error`: a labelled field for a name, with what is
+  wrong with it under it while the dialog stays open.
+
+### Workarounds you can delete
+
+- Prompt and list dialogs of your own (Auris: `ui/prompt.rs`, `ui/silent_export.rs`,
+  `ui/missing_assets.rs`).
+
+### Web
+
+- `openDialog({ items, field })`; `.at-dialog__list`, `.at-dialog__item`.
+
 ## Unreleased: wheel, drag and zoom
 
 ### Added

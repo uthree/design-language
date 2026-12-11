@@ -3712,3 +3712,50 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--at-tile-width) * var(--at-tile-scale)), 1fr));
   gap: var(--at-space-md);
 }
+
+/* Dialog::item: lines under a dialog's body, in a list that scrolls past about eight. */
+.at-dialog__list {
+  max-height: 220px;
+  margin: 0;
+  padding: var(--at-space-xs) 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--at-border);
+  border-radius: var(--at-radius-md);
+  background: var(--at-sunken);
+}
+
+.at-dialog__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--at-space-sm);
+  padding: 3px var(--at-space-md);
+  font-size: var(--at-size-sm);
+}
+
+.at-dialog__item::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--at-text-faint);
+}
+
+.at-dialog__item[data-tone="accent"]::before { background: var(--at-accent); }
+.at-dialog__item[data-tone="success"]::before { background: var(--at-success); }
+.at-dialog__item[data-tone="warning"]::before { background: var(--at-warning); }
+.at-dialog__item[data-tone="danger"]::before { background: var(--at-danger); }
+.at-dialog__item[data-tone="info"]::before { background: var(--at-info); }
+
+.at-dialog__item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.at-dialog__item-detail {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-xs);
+}
