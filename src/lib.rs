@@ -45,6 +45,7 @@ mod focus;
 mod follow;
 mod form;
 mod frame;
+pub mod gestures;
 mod gpu;
 pub mod graph;
 mod history;
@@ -95,6 +96,10 @@ pub use focus::{
 pub use follow::{BackToPlayhead, Follow, PlayheadSide};
 pub use form::{Banner, FormField, FormGroup, LabelPlacement, StatusBar};
 pub use frame::{TitleBar, WindowFrame, custom_frame, title_bar_icon_size};
+pub use gestures::{
+    DRAG_THRESHOLD, TileGrid, WheelIntent, ZoomSlider, past_drag_threshold, wheel_intent,
+    zoom_factor,
+};
 pub use history::{VersionList, VersionRow};
 pub use icon::{Assets, Icon, IconName, IconSource, ProviderLogo};
 pub use inline_edit::{InlineEdit, SpotBook};

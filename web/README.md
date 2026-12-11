@@ -82,6 +82,7 @@ Class names follow the Rust components, and modifiers follow their builders:
 | `Slider::bipolar`, `.default_value(v)` | `input.at-slider.at-slider--bipolar`, `data-default="v"` (a double click goes back) |
 | `Knob::new(v).id(..).bipolar().label(..).readout_with(..)` | `.at-knob` with `data-value`, `data-bipolar`, `data-default`, `data-step`, `.at-knob__label` and an `<output class="at-knob__readout">`; `--_size` and `--_value-color` restyle it |
 | `Rating::new(id, stars).max(..).label(..).disabled(..)`, `rating_after_press`; `IconName::Star`, `StarOutline` | `rating(element, { value, max, label, disabled, onChange })` from `atelier.js`, returning `set`, `value`; `atelier:rate` with `{ value }`; `.at-rating`, `.at-rating__star[data-filled]` |
+| `gestures::{wheel_intent, zoom_factor, past_drag_threshold, DRAG_THRESHOLD}`, `ZoomSlider`, `TileGrid` | `wheelIntent(event)`, `zoomFactor(deltaY)`, `pastDragThreshold`, `DRAG_THRESHOLD`, `zoomSlider(element, { scale, min, max, label, onChange })` (returns `set`, fires `atelier:zoom`), `.at-zoom`; `.at-tile-grid` with `--at-tile-width` and `--at-tile-scale` |
 | `Card`, `Popover`, `SectionHeader` | `.at-card`, `.at-popover`, `.at-section-header` |
 | `ListItem`, `OptionCard`, `MenuItem` | `.at-list-item`, `.at-option-card`, `.at-menu-item` in `.at-menu` |
 | `Badge`, `StatusDot`, `Kbd`, `Avatar` | `.at-badge--success` etc., `.at-status-dot`, `.at-kbd`, `.at-avatar` |

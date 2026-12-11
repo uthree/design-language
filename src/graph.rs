@@ -1505,7 +1505,16 @@ impl Render for NodeCanvas {
                 cx.listener(|this, _: &MouseUpEvent, _, cx| this.finish_drag(cx)),
             )
             .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, _, cx| {
-                this.pan += event.delta.pixel_delta(px(20.));
+                let delta = event.delta.pixel_delta(px(20.));
+                match crate::gestures::wheel_intent(event.modifiers) {
+                    // The nodes are drawn at one size, so a zooming wheel leaves the view
+                    // where it is rather than scrolling it by surprise.
+                    crate::gestures::WheelIntent::Zoom => return,
+                    crate::gestures::WheelIntent::Across if delta.x == px(0.) => {
+                        this.pan.x += delta.y;
+                    }
+                    _ => this.pan += delta,
+                }
                 cx.notify();
             }))
             .on_key_down(cx.listener(|this, event, _, cx| this.key_down(event, cx)))

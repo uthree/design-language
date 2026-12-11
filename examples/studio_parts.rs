@@ -11,13 +11,14 @@ use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
 use atelier::{
     ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, Divider,
     DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, ProviderLogo, Rating,
-    Scrollbar, SectionHeader, ServiceRow, TextColor, TextSize, TitleBar, Tone, UpdateNotice,
-    UpdateState, VersionList, VersionRow, WindowFrame,
+    Scrollbar, SectionHeader, ServiceRow, TextColor, TextSize, TileGrid, TitleBar, Tone,
+    UpdateNotice, UpdateState, VersionList, VersionRow, WheelIntent, WindowFrame, ZoomSlider,
+    wheel_intent, zoom_factor,
 };
 use common::Themed;
 use gpui::{
     AnyElement, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, ScrollHandle, Styled, Window, div, point, prelude::*, px,
+    Render, ScrollHandle, ScrollWheelEvent, Styled, Window, div, point, prelude::*, px,
 };
 
 struct Parts {
@@ -28,6 +29,8 @@ struct Parts {
     started: bool,
     /// The stars each take has.
     stars: [u8; 3],
+    /// How large the track tiles are.
+    tile_scale: f32,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -321,6 +324,62 @@ impl Parts {
             .into_any_element()
     }
 
+    fn tiles_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let tracks = ["Lead vocal", "Piano", "Strings", "Bass", "Drums", "Pad"];
+        div()
+            .id("tiles")
+            .w(px(760.))
+            .flex()
+            .flex_col()
+            .gap(theme.spacing.md)
+            .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, _, cx| {
+                if wheel_intent(event.modifiers) != WheelIntent::Zoom {
+                    return;
+                }
+                let delta = event.delta.pixel_delta(px(20.));
+                if let Some(factor) = zoom_factor(delta.y) {
+                    this.tile_scale = (this.tile_scale * factor).clamp(0.5, 2.5);
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            }))
+            .child(
+                div().w(px(320.)).child(
+                    ZoomSlider::new("tile-size", self.tile_scale)
+                        .label("Tiles")
+                        .on_change(cx.listener(|this, scale: &f32, _, cx| {
+                            this.tile_scale = *scale;
+                            cx.notify();
+                        })),
+                ),
+            )
+            .child(
+                TileGrid::new("track-grid")
+                    .min_tile_width(px(150.))
+                    .scale(self.tile_scale)
+                    .tiles(tracks.iter().enumerate().map(|(index, name)| {
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(theme.spacing.sm)
+                            .p(theme.spacing.md)
+                            .rounded(theme.shape.radius_md)
+                            .bg(theme.colors.elevated)
+                            .border_1()
+                            .border_color(theme.colors.border)
+                            .child(
+                                div()
+                                    .h(px(64.) * self.tile_scale)
+                                    .rounded(theme.shape.radius_sm)
+                                    .bg(theme.categorical(index)),
+                            )
+                            .child(Label::new(*name))
+                    })),
+            )
+            .into_any_element()
+    }
+
     fn rating_demo(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let takes = ["Take 1 · 2:04", "Take 2 · 1:58", "Take 3 · 2:10"];
@@ -581,6 +640,7 @@ impl Render for Parts {
         let services = self.services_demo(cx);
         let conversation = self.conversation_demo(cx);
         let rating = self.rating_demo(cx);
+        let tiles = self.tiles_demo(cx);
         let banners = div()
             .flex()
             .flex_col()
@@ -637,6 +697,7 @@ impl Render for Parts {
                             ("Outside programs", services.into_any_element()),
                             ("Empty conversation", conversation),
                             ("Rating", rating),
+                            ("Tiles", tiles),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -678,5 +739,6 @@ fn main() {
         update: UpdateState::Available,
         started: false,
         stars: [4, 0, 2],
+        tile_scale: 1.,
     })
 }

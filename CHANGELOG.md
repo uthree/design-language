@@ -14,6 +14,29 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: wheel, drag and zoom
+
+### Added
+
+- `atelier::gestures`: `wheel_intent` (Ctrl or Alt zooms, Shift scrolls across), `zoom_factor`
+  (ignores the stationary event a trackpad ends a gesture with), `zoom_about`,
+  `zoom_to_fraction` / `fraction_to_zoom`, `DRAG_THRESHOLD` (3 px) and `past_drag_threshold`.
+- `ZoomSlider`: a scale on a logarithmic track (0.5 to 2.5 by default) with its percentage.
+- `TileGrid`: tiles in as many columns as the width takes, sized by `min_tile_width` × `scale`.
+
+### Changed
+
+- `NodeCanvas` scrolls across under Shift-wheel and no longer pans on a Ctrl- or Alt-wheel.
+
+### Workarounds you can delete
+
+- Wheel and drag rules of your own (Auris: `gestures.rs`'s `wheel_action`, `wheel_zoom_factor`,
+  `DRAG_THRESHOLD`; `ui/track_grid.rs`'s tile scale, slider and column count).
+
+### Web
+
+- `wheelIntent`, `zoomFactor`, `pastDragThreshold`, `zoomSlider()`, `.at-zoom`, `.at-tile-grid`.
+
 ## Unreleased: ratings
 
 ### Added

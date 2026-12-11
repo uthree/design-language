@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, dropZone, hydrate, pathField, rating, serviceRow, updateNotice, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -268,4 +268,33 @@ card("Rating", (section) => {
   const unheard = document.createElement("span");
   rating(unheard, { disabled: true });
   section.append(unheard);
+});
+
+// ZoomSlider and TileGrid: the slider or Ctrl-wheel over the grid sizes the tiles.
+card("Tiles", (section) => {
+  const grid = document.createElement("div");
+  grid.className = "at-tile-grid";
+  grid.style.setProperty("--at-tile-width", "120px");
+  ["Lead vocal", "Piano", "Strings", "Bass", "Drums", "Pad"].forEach((name, index) => {
+    const tile = document.createElement("div");
+    tile.className = "studio-tile";
+    tile.innerHTML = `<div class="studio-tile__picture" style="background: var(--at-series-${index % 4})"></div>`;
+    tile.append(name);
+    grid.append(tile);
+  });
+  const sizer = document.createElement("div");
+  let scale = 1;
+  const apply = (next) => {
+    scale = Math.min(2.5, Math.max(0.5, next));
+    grid.style.setProperty("--at-tile-scale", String(scale));
+  };
+  const slider = zoomSlider(sizer, { scale, label: "Tiles", onChange: apply });
+  grid.addEventListener("wheel", (event) => {
+    if (wheelIntent(event) !== "zoom") return;
+    const factor = zoomFactor(event.deltaY);
+    if (!factor) return;
+    event.preventDefault();
+    slider.set(scale * factor);
+  }, { passive: false });
+  section.append(sizer, grid);
 });

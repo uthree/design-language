@@ -558,6 +558,19 @@ document's place is `Button::selected` while it does. Restoring is one ordinary 
 takes back, so it asks no confirmation. Say what is being heard over the list with a `Banner`
 while a version plays.
 
+## Wheel, drag and zoom
+
+Every view reads a press, a drag and the wheel the same way, through `atelier::gestures`:
+`wheel_intent(event.modifiers)` is `Zoom` under Ctrl or Alt, `Across` under Shift, and `Scroll`
+otherwise; `zoom_factor(delta.y)` is one step in or out and `None` for the stationary event a
+trackpad sends at the end of a gesture, so check it before zooming. `zoom_about(offset, pointer,
+factor)` keeps the point under the pointer still. A press is a drag once
+`past_drag_threshold(from, to)` (3 px, `DRAG_THRESHOLD`). `ZoomSlider::new(id, scale)
+.range(0.5, 2.5)` sets a scale on a logarithmic track with its percentage, and `TileGrid::new(id)
+.min_tile_width(px(240.)).scale(scale).tiles(..)` fits as many columns as the width takes. Give
+the grid's container a Ctrl-wheel that multiplies the scale by `zoom_factor`. `NodeCanvas`
+scrolls across under Shift and leaves a zooming wheel alone.
+
 ## Scrolling
 
 A panel that scrolls shows where it is with a `Scrollbar`: give the scrolled `div` an id,

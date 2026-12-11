@@ -3150,3 +3150,64 @@ export function rating(root, { value = 0, max = 5, label, disabled = false, onCh
   }
   return { set, value: () => value };
 }
+
+/// How far the pointer must travel before a press is a drag, as `DRAG_THRESHOLD` is in gpui.
+export const DRAG_THRESHOLD = 3;
+
+/// Whether the pointer has moved from `from` to `to` (`{ x, y }`) far enough to mean a drag.
+export function pastDragThreshold(from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  return dx * dx + dy * dy >= DRAG_THRESHOLD * DRAG_THRESHOLD;
+}
+
+/// What a wheel event asks for, as `wheel_intent` is in gpui: "zoom" with Ctrl or Alt (a
+/// trackpad pinch arrives as Ctrl-wheel in browsers), "across" with Shift, otherwise "scroll".
+export function wheelIntent(event) {
+  if (event.ctrlKey || event.altKey) return "zoom";
+  if (event.shiftKey) return "across";
+  return "scroll";
+}
+
+/// The ratio one wheel step zooms by.
+export const ZOOM_STEP = 1.12;
+
+/// One zoom step for a wheel event's `deltaY`: in for a turn up, out for a turn down, `null` for
+/// none (the stationary event a trackpad sends at the end of a gesture).
+export function zoomFactor(deltaY) {
+  if (!Number.isFinite(deltaY) || deltaY === 0) return null;
+  return deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+}
+
+/// A scale on a logarithmic track with its percentage, as `ZoomSlider` is in gpui:
+/// `zoomSlider(element, { scale, min: 0.5, max: 2.5, label, onChange })`. Returns `set(scale)`.
+export function zoomSlider(root, { scale = 1, min = 0.5, max = 2.5, label, onChange } = {}) {
+  root.classList.add("at-zoom");
+  const toFraction = (value) => Math.min(1, Math.max(0, Math.log(value / min) / Math.log(max / min)));
+  const toScale = (fraction) => Math.min(max, Math.max(min, min * Math.pow(max / min, fraction)));
+  const slider = element("input", "at-slider");
+  Object.assign(slider, { type: "range", min: "0", max: "1", step: "0.001" });
+  if (min <= 1 && 1 <= max) slider.dataset.default = String(toFraction(1));
+  if (label) slider.setAttribute("aria-label", label);
+  const readout = element("output", "at-zoom__readout");
+  root.replaceChildren(...(label ? [element("span", "at-zoom__label", label)] : []), slider, readout);
+  const show = () => {
+    readout.textContent = `${Math.round(scale * 100)} %`;
+  };
+  slider.value = String(toFraction(scale));
+  show();
+  slider.addEventListener("input", () => {
+    scale = toScale(Number(slider.value));
+    show();
+    onChange?.(scale);
+    root.dispatchEvent(new CustomEvent("atelier:zoom", { bubbles: true, detail: { scale } }));
+  });
+  hydrate(root);
+  return {
+    set(next) {
+      scale = Math.min(max, Math.max(min, next));
+      slider.value = String(toFraction(scale));
+      slider.dispatchEvent(new Event("input"));
+    },
+  };
+}

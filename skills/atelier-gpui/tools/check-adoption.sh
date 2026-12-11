@@ -162,6 +162,8 @@ check warn 'drag_over::<(gpui::)?ExternalPaths>' \
     "a drop target of your own: atelier::DropZone lights only for files it reads (accepts), keeps its border so nothing moves, and hands on_drop the accepted and rejected paths."
 check warn 'fn [a-z_]*_(provider|engine|service|program)_(row|status)\b' \
     "a row of your own for an outside program: atelier::ServiceRow lays out its name, state dot, version, actions and problems; PathField holds its executable path and UpdateNotice offers a newer version."
+check warn 'fn wheel_(action|zoom_factor)\b|const DRAG_THRESHOLD: *Pixels' \
+    "wheel and drag rules of your own: atelier::gestures has wheel_intent, zoom_factor (ignores stationary trackpad events), DRAG_THRESHOLD and past_drag_threshold."
 
 # Theme.
 check error 'has_global::<atelier::Theme>' \

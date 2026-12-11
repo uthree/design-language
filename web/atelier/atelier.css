@@ -3675,3 +3675,40 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
 .at-rating .at-rating__star[data-filled="true"] .at-icon {
   color: var(--at-warning);
 }
+
+/* ZoomSlider: a logarithmic scale with its percentage. */
+.at-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.at-zoom__label {
+  flex: none;
+  width: 64px;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-zoom .at-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-zoom__readout {
+  flex: none;
+  width: 56px;
+  color: var(--at-text-muted);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-sm);
+  text-align: right;
+}
+
+/* TileGrid: as many columns as the width takes, each at least --at-tile-width × --at-tile-scale. */
+.at-tile-grid {
+  --at-tile-width: 240px;
+  --at-tile-scale: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--at-tile-width) * var(--at-tile-scale)), 1fr));
+  gap: var(--at-space-md);
+}
