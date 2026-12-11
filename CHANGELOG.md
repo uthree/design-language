@@ -14,6 +14,31 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: outside programs
+
+### Added
+
+- `ServiceRow`: one outside program the app runs or talks to, as Settings lists them: name,
+  description, a state dot (a spinner while `busy`) with its version, a slot for fields, actions,
+  a last message and problems with the program's own output.
+- `PathField`: an executable or folder path with Choose and Clear, keeping the end of a long path
+  (`path_tail`) and showing the whole in a tooltip.
+- `UpdateNotice` and `UpdateState`: a newer version and the button that installs it, then its
+  progress and result.
+- `Strings::{dismiss, choose, clear, not_set, update_available, update, updating, updated,
+  update_failed}` in English and Japanese.
+
+### Workarounds you can delete
+
+- Hand-built rows for engines and agent CLIs, their path fields and update badges (Auris:
+  `settings_window/voicevox_engine.rs`, `settings_window/agent.rs`'s `agent_provider_row`,
+  `agent_provider_status`, `problem`).
+
+### Web
+
+- `serviceRow()`, `pathField()`, `pathTail()`, `updateNotice()`; `.at-service-row`,
+  `.at-path-field`, `.at-update-notice`.
+
 ## Unreleased: drop targets
 
 ### Added

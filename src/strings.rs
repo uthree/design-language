@@ -52,6 +52,22 @@ pub struct Strings {
     pub cancel: SharedString,
     /// The close button of a banner or a notice.
     pub dismiss: SharedString,
+    /// A path field's button that opens a file dialog.
+    pub choose: SharedString,
+    /// A path field's button that forgets the path.
+    pub clear: SharedString,
+    /// What a path field says when there is no path.
+    pub not_set: SharedString,
+    /// An update's badge; `{}` is the version on offer.
+    pub update_available: SharedString,
+    /// The button that installs an update.
+    pub update: SharedString,
+    /// An update under way.
+    pub updating: SharedString,
+    /// An update that finished.
+    pub updated: SharedString,
+    /// An update that failed.
+    pub update_failed: SharedString,
     /// A task's states: queued, working, done, failed, cancelled.
     pub task_states: [SharedString; 5],
     /// The agent's states: ready, working, needs approval, done, stopped.
@@ -207,6 +223,14 @@ impl Strings {
             always_allow: "Always allow".into(),
             cancel: "Cancel".into(),
             dismiss: "Dismiss".into(),
+            choose: "Choose…".into(),
+            clear: "Clear".into(),
+            not_set: "Not set".into(),
+            update_available: "{} available".into(),
+            update: "Update".into(),
+            updating: "Updating…".into(),
+            updated: "Updated".into(),
+            update_failed: "Update failed".into(),
             task_states: [
                 "Queued".into(),
                 "Working".into(),
@@ -329,6 +353,14 @@ impl Strings {
             always_allow: "常に許可".into(),
             cancel: "キャンセル".into(),
             dismiss: "閉じる".into(),
+            choose: "選択…".into(),
+            clear: "クリア".into(),
+            not_set: "未設定".into(),
+            update_available: "{} があります".into(),
+            update: "更新".into(),
+            updating: "更新中…".into(),
+            updated: "更新しました".into(),
+            update_failed: "更新できませんでした".into(),
             task_states: [
                 "待機中".into(),
                 "処理中".into(),

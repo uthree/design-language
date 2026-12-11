@@ -160,6 +160,8 @@ check warn 'fn scrollbar_(thumb|dragged|pressed)\b|SCROLLBAR_THICKNESS: *Pixels'
     "a scrollbar of your own: atelier::Scrollbar::vertical(id, &scroll_handle) draws it from the panel's ScrollHandle, with the same arithmetic exported as scrollbar_thumb / scrollbar_dragged / scrollbar_paged."
 check warn 'drag_over::<(gpui::)?ExternalPaths>' \
     "a drop target of your own: atelier::DropZone lights only for files it reads (accepts), keeps its border so nothing moves, and hands on_drop the accepted and rejected paths."
+check warn 'fn [a-z_]*_(provider|engine|service|program)_(row|status)\b' \
+    "a row of your own for an outside program: atelier::ServiceRow lays out its name, state dot, version, actions and problems; PathField holds its executable path and UpdateNotice offers a newer version."
 
 # Theme.
 check error 'has_global::<atelier::Theme>' \

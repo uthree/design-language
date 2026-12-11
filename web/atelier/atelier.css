@@ -3471,3 +3471,138 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
   border-radius: 0;
   pointer-events: none;
 }
+
+/* ServiceRow, PathField, UpdateNotice: an outside program the app runs or talks to. */
+.at-service-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-sm);
+  min-width: 0;
+  padding: var(--at-space-sm) 0;
+}
+
+.at-service-row + .at-service-row {
+  border-top: 1px solid var(--at-border);
+}
+
+.at-service-row__name {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+}
+
+.at-service-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--at-text);
+  font-size: var(--at-size-md);
+  font-weight: var(--at-label-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-service-row__description,
+.at-service-row__message {
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-service-row__message[data-failed] { color: var(--at-danger); }
+
+.at-service-row__state {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-service-row__state .at-spinner { width: 12px; height: 12px; }
+.at-service-row__state[data-tone="accent"] .at-status-dot { background: var(--at-accent); }
+.at-service-row__state[data-tone="info"] .at-status-dot { background: var(--at-info); }
+.at-service-row__state[data-tone="success"] .at-status-dot { background: var(--at-success); }
+.at-service-row__state[data-tone="warning"] .at-status-dot { background: var(--at-warning); }
+.at-service-row__state[data-tone="danger"] .at-status-dot { background: var(--at-danger); }
+.at-service-row__state[data-tone="agent"] .at-status-dot { background: var(--at-agent); }
+
+.at-service-row__state-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-service-row__version {
+  color: var(--at-text-faint);
+  font-family: var(--at-font-mono);
+}
+
+.at-service-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--at-space-sm);
+}
+
+.at-service-row__problem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.at-service-row__problem-title {
+  margin: 0;
+  color: var(--at-danger);
+  font-size: var(--at-size-sm);
+}
+
+.at-service-row__problem-detail {
+  margin: 0;
+  padding: var(--at-space-sm);
+  border-radius: var(--at-radius-sm);
+  background: var(--at-background);
+  color: var(--at-text-muted);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-xs);
+  white-space: pre-wrap;
+}
+
+.at-path-field {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+}
+
+/* A path too long for its line keeps its end, where the file's name is. */
+.at-path-field__path {
+  flex: 1;
+  direction: rtl;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--at-text);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-path-field__path[data-empty] {
+  direction: ltr;
+  color: var(--at-text-muted);
+  font-family: inherit;
+}
+
+.at-update-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--at-space-sm);
+  font-size: var(--at-size-sm);
+}
+
+.at-update-notice .at-spinner { width: 12px; height: 12px; }

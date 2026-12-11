@@ -2,15 +2,16 @@
 //! version history, banners, drop targets, service rows and the rest.
 //!
 //! ```text
-//! cargo run --example studio_parts -- [--menu] [--direction glass|studio|mono] [--appearance dark|light]
+//! cargo run --example studio_parts -- [--menu] [--only <section title>] [--direction glass|studio|mono] [--appearance dark|light]
 //! ```
 
 mod common;
 
 use atelier::{
-    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, DropZone,
-    DroppedFiles, IconName, Label, ListItem, MenuItem, Scrollbar, SectionHeader, TextColor,
-    TextSize, TitleBar, Tone, VersionList, VersionRow, WindowFrame,
+    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, Divider,
+    DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, Scrollbar,
+    SectionHeader, ServiceRow, TextColor, TextSize, TitleBar, Tone, UpdateNotice, UpdateState,
+    VersionList, VersionRow, WindowFrame,
 };
 use common::Themed;
 use gpui::{
@@ -20,6 +21,8 @@ use gpui::{
 
 struct Parts {
     choice: (Direction, Appearance),
+    /// The one section to show, when `--only` names it.
+    only: Option<&'static str>,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -37,6 +40,11 @@ struct Parts {
     /// The drum pads made from dropped files, and what the last drop said.
     pads: Vec<String>,
     dropped: String,
+    /// The speech engine: running (and started here), the path chosen for it, and the CLI's
+    /// update.
+    engine_running: bool,
+    engine_path: Option<&'static str>,
+    update: UpdateState,
 }
 
 /// Sample versions: title, when, detail, note, changes since.
@@ -308,6 +316,97 @@ impl Parts {
             .into_any_element()
     }
 
+    fn services_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let running = self.engine_running;
+        let engine = ServiceRow::new("engine", "VOICEVOX Engine")
+            .description("Sings the vocal parts. Started when a song needs it.")
+            .state(
+                if running {
+                    "Running · started by this app"
+                } else {
+                    "Stopped"
+                },
+                if running {
+                    Tone::Success
+                } else {
+                    Tone::Neutral
+                },
+            )
+            .when(running, |row| row.version("0.21.1"))
+            .child(
+                PathField::new("engine-path", self.engine_path)
+                    .placeholder("Not found: choose the engine's run file")
+                    .on_choose(cx.listener(|this, _, _, cx| {
+                        this.engine_path = Some("/opt/voicevox_engine/linux-cpu/run");
+                        cx.notify();
+                    }))
+                    .on_clear(cx.listener(|this, _, _, cx| {
+                        this.engine_path = None;
+                        cx.notify();
+                    })),
+            )
+            .action(
+                Button::new("engine-start", "Start")
+                    .size(ControlSize::Small)
+                    .disabled(running)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.engine_running = true;
+                        cx.notify();
+                    })),
+            )
+            .action(
+                Button::new("engine-stop", "Stop")
+                    .size(ControlSize::Small)
+                    .disabled(!running)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.engine_running = false;
+                        cx.notify();
+                    })),
+            )
+            .action(
+                Button::new("engine-restart", "Restart")
+                    .size(ControlSize::Small)
+                    .disabled(!running),
+            )
+            .message("Started in 2.4 s.", false);
+        let cli = ServiceRow::new("claude-cli", "Claude Code")
+            .state("Connected · 4 models", Tone::Success)
+            .version("2.3.0")
+            .trailing(
+                UpdateNotice::new("claude-update", "2.4.1")
+                    .state(self.update)
+                    .command("npm install -g @anthropic-ai/claude-code")
+                    .on_update(cx.listener(|this, _, _, cx| {
+                        this.update = UpdateState::Running;
+                        cx.notify();
+                    })),
+            );
+        let codex = ServiceRow::new("codex-cli", "Codex")
+            .state("Unavailable", Tone::Warning)
+            .action(Button::new("codex-check", "Check again").size(ControlSize::Small))
+            .problem(
+                "Could not start codex",
+                "codex: command not found (exit 127)",
+            );
+        div()
+            .flex()
+            .flex_col()
+            .w(px(520.))
+            .px(theme.spacing.lg)
+            .py(theme.spacing.sm)
+            .rounded(theme.shape.radius_md)
+            .bg(theme.colors.elevated)
+            .border_1()
+            .border_color(theme.colors.border)
+            .child(engine)
+            .child(Divider::horizontal())
+            .child(cli)
+            .child(Divider::horizontal())
+            .child(codex)
+            .into_any_element()
+    }
+
     fn context_menu(&self, cx: &mut Context<Self>) -> Option<ContextMenu> {
         let at = self.menu_at?;
         let say = |what: &'static str| {
@@ -372,6 +471,7 @@ impl Render for Parts {
         let scroll = self.scroll_demo(cx);
         let history = self.history_demo(cx);
         let drops = self.drop_demo(cx);
+        let services = self.services_demo(cx);
         let banners = div()
             .flex()
             .flex_col()
@@ -418,20 +518,36 @@ impl Render for Parts {
                     .flex()
                     .flex_col()
                     .gap(theme.spacing.xl)
-                    .child(Self::section("Context menu", menu, cx))
-                    .child(Self::section("Scrollbar", scroll, cx))
-                    .child(Self::section("Version history", history, cx))
-                    .child(Self::section("Banners", banners, cx))
-                    .child(Self::section("Dropping files", drops, cx)),
+                    .children(
+                        [
+                            ("Context menu", menu.into_any_element()),
+                            ("Scrollbar", scroll.into_any_element()),
+                            ("Version history", history.into_any_element()),
+                            ("Banners", banners.into_any_element()),
+                            ("Dropping files", drops.into_any_element()),
+                            ("Outside programs", services.into_any_element()),
+                        ]
+                        .into_iter()
+                        .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
+                        .map(|(title, body)| Self::section(title, body, cx)),
+                    ),
             )
             .children(self.context_menu(cx))
     }
 }
 
 fn main() {
-    let menu = std::env::args().any(|arg| arg == "--menu");
+    let args: Vec<String> = std::env::args().collect();
+    let menu = args.iter().any(|arg| arg == "--menu");
+    // `--only "Banners"` shows one section, for screenshots.
+    let only: Option<&'static str> = args
+        .iter()
+        .position(|arg| arg == "--only")
+        .and_then(|at| args.get(at + 1))
+        .map(|title| &*title.clone().leak());
     common::run("Studio parts", 1100., 820., move |choice, _cx| Parts {
         choice,
+        only,
         menu_at: menu.then(|| point(px(60.), px(150.))),
         looping: true,
         muted: false,
@@ -446,5 +562,8 @@ fn main() {
             "Hat closed.wav".into(),
         ],
         dropped: "Drag audio files from the desktop onto the pads.".into(),
+        engine_running: true,
+        engine_path: Some("/opt/voicevox_engine/linux-cpu/run"),
+        update: UpdateState::Available,
     })
 }

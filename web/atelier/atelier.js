@@ -2980,3 +2980,113 @@ export function dropZone(root, { accepts = [], hint, onDrop } = {}) {
     root.classList.remove("at-drop-zone");
   };
 }
+
+/// The last `max` characters of a path, with an ellipsis in front when it is cut: the end is
+/// where the file's name is. As `path_tail` is in gpui.
+export function pathTail(path, max = 64) {
+  const chars = [...path];
+  return chars.length <= max ? path : "…" + chars.slice(chars.length - (max - 1)).join("");
+}
+
+/// One outside program the app runs or talks to, as `ServiceRow` is in gpui:
+/// `serviceRow({ name, description, state, tone, version, busy, actions: [{ label, onClick,
+/// disabled }], trailing, content, message, failed, problems: [{ title, detail }] })`. `trailing`
+/// and `content` are elements (an `updateNotice`, a `pathField`).
+export function serviceRow({ name, description, state, tone = "neutral", version, busy = false, actions = [], trailing, content, message, failed = false, problems = [] } = {}) {
+  const root = element("div", "at-service-row");
+  const head = element("div", "at-service-row__name");
+  head.append(element("span", "at-service-row__title", name));
+  if (trailing) head.append(trailing);
+  root.append(head);
+  if (description) root.append(element("p", "at-service-row__description", description));
+  if (state) {
+    const line = element("div", "at-service-row__state");
+    line.dataset.tone = tone;
+    if (busy) line.append(element("span", "at-spinner"));
+    else line.append(element("span", "at-status-dot"));
+    line.append(element("span", "at-service-row__state-text", state));
+    if (version) line.append(element("span", "at-service-row__version", version));
+    root.append(line);
+  }
+  if (content) root.append(content);
+  if (actions.length) {
+    const row = element("div", "at-service-row__actions");
+    for (const action of actions) {
+      const b = element("button", "at-button at-button--sm", action.label);
+      b.disabled = !!action.disabled;
+      b.addEventListener("click", (event) => action.onClick?.(event));
+      row.append(b);
+    }
+    root.append(row);
+  }
+  if (message) {
+    const said = element("p", "at-service-row__message", message);
+    if (failed) said.dataset.failed = "";
+    root.append(said);
+  }
+  for (const problem of problems) {
+    const box = element("div", "at-service-row__problem");
+    box.append(element("p", "at-service-row__problem-title", problem.title), element("pre", "at-service-row__problem-detail", problem.detail));
+    root.append(box);
+  }
+  return root;
+}
+
+/// The path of an executable or a folder, with Choose and Clear, as `PathField` is in gpui:
+/// `pathField({ path, placeholder, onChoose, onClear, labels: { choose, clear, notSet } })`.
+/// Returns the element; `element.setPath(path)` changes what it shows.
+export function pathField({ path, placeholder, onChoose, onClear, labels = {} } = {}) {
+  const root = element("div", "at-path-field");
+  const text = element("span", "at-path-field__path");
+  root.append(text);
+  if (onChoose) {
+    const choose = element("button", "at-button at-button--sm", labels.choose || "Choose…");
+    choose.addEventListener("click", (event) => onChoose(event));
+    root.append(choose);
+  }
+  let clear;
+  if (onClear) {
+    clear = element("button", "at-button at-button--sm at-button--ghost", labels.clear || "Clear");
+    clear.addEventListener("click", (event) => onClear(event));
+    root.append(clear);
+  }
+  root.setPath = (next) => {
+    path = next;
+    // Left-to-right marks keep the slashes in place under the field's right-to-left overflow.
+    text.textContent = path ? `\u200e${pathTail(path)}\u200e` : placeholder || labels.notSet || "Not set";
+    text.toggleAttribute("data-empty", !path);
+    if (path) text.title = path;
+    else text.removeAttribute("title");
+    if (clear) clear.hidden = !path;
+  };
+  root.setPath(path);
+  return root;
+}
+
+/// A newer version of an outside program and the way to get it, as `UpdateNotice` is in gpui:
+/// `updateNotice({ version, state: "available" | "running" | "done" | "failed", command, onUpdate,
+/// labels })`. Returns the element; `element.setState(state)` moves it along.
+export function updateNotice({ version, state = "available", command, onUpdate, labels = {} } = {}) {
+  const root = element("div", "at-update-notice");
+  root.setState = (next) => {
+    state = next;
+    root.replaceChildren();
+    root.dataset.state = state;
+    if (state === "running") {
+      root.append(element("span", "at-spinner"), element("span", "at-muted", labels.updating || "Updating…"));
+    } else if (state === "done") {
+      root.append(element("span", "at-badge at-badge--success", labels.updated || "Updated"));
+    } else if (state === "failed") {
+      root.append(element("span", "at-badge at-badge--danger", labels.failed || "Update failed"));
+    } else {
+      root.append(element("span", "at-badge at-badge--accent", (labels.available || "{} available").replace("{}", version)));
+      const b = element("button", "at-button at-button--sm at-button--primary");
+      b.append(icon("arrow-up"), document.createTextNode(labels.update || "Update"));
+      if (command) b.dataset.tooltip = command;
+      b.addEventListener("click", (event) => onUpdate?.(event));
+      root.append(b);
+    }
+  };
+  root.setState(state);
+  return root;
+}

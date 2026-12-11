@@ -65,6 +65,7 @@ mod preferences;
 mod progress;
 mod scrollbar;
 mod selectable;
+mod service;
 mod stat;
 mod strings;
 mod table;
@@ -126,6 +127,7 @@ pub use selectable::{
     BLOCK_SEPARATOR, CopySelection, LINE_SEPARATOR, LinkHandler, SELECTABLE_CONTEXT, SelectAll,
     SelectableText, SelectionScope,
 };
+pub use service::{PathField, ServiceRow, UpdateNotice, UpdateState, path_tail};
 pub use stat::Stat;
 pub use strings::{ActiveStrings, Strings};
 pub use table::{Column, ColumnWidth, RowMark, Table, TableCell, TableRow};

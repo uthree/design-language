@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, dropZone, hydrate, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, dropZone, hydrate, pathField, serviceRow, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -157,4 +157,57 @@ card("Dropping files", (section) => {
   dropZone(pads, { accepts: ["wav", "flac", "aiff"], onDrop });
   dropZone(empty, { accepts: ["wav", "flac", "aiff"], hint: "Drop audio files to start a kit", onDrop });
   section.append(pads, said, empty);
+});
+
+// ServiceRow, PathField, UpdateNotice: the programs the app runs or talks to, as in Settings.
+card("Outside programs", (section) => {
+  const frame = document.createElement("div");
+  frame.className = "studio-history";
+  frame.style.padding = "0 var(--at-space-md)";
+  let running = true;
+  const path = pathField({
+    path: "/opt/voicevox_engine/linux-cpu/run",
+    onChoose: () => path.setPath("/home/me/voicevox/run"),
+    onClear: () => path.setPath(null),
+  });
+  const engine = () =>
+    serviceRow({
+      name: "VOICEVOX Engine",
+      description: "Sings the vocal parts. Started when a song needs it.",
+      state: running ? "Running · started by this app" : "Stopped",
+      tone: running ? "success" : "neutral",
+      version: "0.21.1",
+      content: path,
+      actions: [
+        { label: "Start", disabled: running, onClick: () => { running = true; redraw(); } },
+        { label: "Stop", disabled: !running, onClick: () => { running = false; redraw(); } },
+        { label: "Restart", disabled: !running },
+      ],
+      message: running ? "Started in 2.4 s." : undefined,
+    });
+  const notice = updateNotice({
+    version: "2.4.1",
+    command: "npm install -g @anthropic-ai/claude-code",
+    onUpdate: () => {
+      notice.setState("running");
+      setTimeout(() => notice.setState("done"), 1500);
+    },
+  });
+  const claude = serviceRow({ name: "Claude Code", state: "Connected · 4 models", tone: "success", version: "2.3.0", trailing: notice });
+  const codex = serviceRow({
+    name: "Codex",
+    state: "Unavailable",
+    tone: "warning",
+    actions: [{ label: "Check again" }],
+    problems: [{ title: "Could not start codex", detail: "codex: command not found (exit 127)" }],
+  });
+  let first = engine();
+  const redraw = () => {
+    const next = engine();
+    first.replaceWith(next);
+    first = next;
+  };
+  frame.append(first, claude, codex);
+  hydrate(frame);
+  section.append(frame);
 });

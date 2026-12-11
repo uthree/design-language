@@ -526,6 +526,19 @@ after. Without children it is a dashed box showing `.hint("Drop audio files to s
 replaces that row's file is a `DropZone` around the row. `sort_dropped(paths, accepts)` is the
 split by extension it uses.
 
+## Outside programs
+
+A program the app runs or talks to (a voice engine, a coding-agent CLI, a renderer) is a
+`ServiceRow` in Settings: `ServiceRow::new(id, "VOICEVOX Engine").description(..)
+.state("Running", Tone::Success).version("0.21.1").child(PathField::new(id, path)
+.on_choose(..).on_clear(..)).action(start).action(stop).message("Started in 2.4 s.", false)`.
+`.busy(true)` turns the state dot into a spinner while it starts or checks; `.problem(title,
+detail)` shows what went wrong with the program's own output in a mono box. Put rows in one card
+with a `Divider` between them. `PathField` keeps the end of a long path, where the file's name
+is (`path_tail`), and shows the whole path in a tooltip. `UpdateNotice::new(id, "2.4.1")
+.command("npm install -g ..").on_update(..)` goes in `.trailing(..)`: a badge and an Update
+button, then a spinner, then Updated or Update failed as you move its `UpdateState`.
+
 ## Version history
 
 A document's past is a `VersionList` of `VersionRow`s: `VersionList::new(id).section("Undone
