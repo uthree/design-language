@@ -86,6 +86,7 @@ Class names follow the Rust components, and modifiers follow their builders:
 | `Card`, `Popover`, `SectionHeader` | `.at-card`, `.at-popover`, `.at-section-header` |
 | `ListItem`, `OptionCard`, `MenuItem` | `.at-list-item`, `.at-option-card`, `.at-menu-item` in `.at-menu` |
 | `Badge`, `StatusDot`, `Kbd`, `Avatar` | `.at-badge--success` etc., `.at-status-dot`, `.at-kbd`, `.at-avatar` |
+| `ModeChip::new(id, label).tone(..).icon(..).tooltip(..).on_reset(..)` | `modeChip({ label, tone, icon, tooltip, onReset })` from `atelier.js` (`button.at-badge.at-mode-chip`), firing `atelier:mode-reset` and removing itself |
 | `ProgressBar`, `Spinner`, `Skeleton` | `.at-progress`, `.at-spinner`, `.at-skeleton` |
 | `LevelMeter` (`peak`, `clipped`, `horizontal`, `LevelMeter::position(db)`) | `.at-meter` with `--level` and `--peak` (0 to 1), a `.at-meter__peak` child, `data-clipped`, `.at-meter--horizontal`; `setMeter(element, { level, peak, clipped })` and `meterPosition(db)` from `atelier.js`. The older `<span style="height: …">` fill still works. |
 | `Banner` (`tone`, `icon`, `action`, `on_dismiss`) | `banner({ message, tone, icon, actions, dismissible, labels })` from `atelier.js`, returning `.at-banner[data-tone]`; `atelier:dismiss` |

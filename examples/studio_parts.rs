@@ -10,10 +10,10 @@ mod common;
 use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
 use atelier::{
     ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Dialog, DialogItem,
-    Direction, Divider, DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField,
-    ProviderLogo, Rating, Scrollbar, SectionHeader, ServiceRow, TextColor, TextField, TextInput,
-    TextInputEvent, TextSize, TileGrid, TitleBar, Tone, UpdateNotice, UpdateState, VersionList,
-    VersionRow, WheelIntent, WindowFrame, ZoomSlider, wheel_intent, zoom_factor,
+    Direction, Divider, DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, ModeChip,
+    PathField, ProviderLogo, Rating, Scrollbar, SectionHeader, ServiceRow, TextColor, TextField,
+    TextInput, TextInputEvent, TextSize, TileGrid, TitleBar, Tone, UpdateNotice, UpdateState,
+    VersionList, VersionRow, WheelIntent, WindowFrame, ZoomSlider, wheel_intent, zoom_factor,
 };
 use common::Themed;
 use gpui::{
@@ -43,6 +43,9 @@ struct Parts {
     version_name: Entity<TextInput>,
     name_error: Option<SharedString>,
     named: SharedString,
+    /// How far the MIDI keyboard is shifted, in octaves.
+    octave: i8,
+    voice_input: bool,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -332,6 +335,58 @@ impl Parts {
                             this.add_dropped(dropped, cx)
                         })),
                 ),
+            )
+            .into_any_element()
+    }
+
+    fn modes_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        div()
+            .flex()
+            .items_center()
+            .gap(theme.spacing.sm)
+            .px(theme.spacing.md)
+            .h(px(44.))
+            .w(px(620.))
+            .rounded(theme.shape.radius_md)
+            .bg(theme.colors.elevated)
+            .border_1()
+            .border_color(theme.colors.border)
+            .child(Button::icon_only("play", IconName::Play))
+            .child(Label::new("013.2.1").mono())
+            .child(div().flex_1())
+            .children((self.octave != 0).then(|| {
+                ModeChip::new("octave", format!("MIDI {:+} oct", self.octave))
+                    .tooltip("Back to the keyboard's own octave")
+                    .on_reset(cx.listener(|this, _, _, cx| {
+                        this.octave = 0;
+                        cx.notify();
+                    }))
+            }))
+            .children(self.voice_input.then(|| {
+                ModeChip::new("voice", "Voice input")
+                    .icon(IconName::Mic)
+                    .tone(Tone::Warning)
+                    .on_reset(cx.listener(|this, _, _, cx| {
+                        this.voice_input = false;
+                        cx.notify();
+                    }))
+            }))
+            .child(
+                Button::new("octave-up", "Oct +")
+                    .size(ControlSize::Small)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.octave = (this.octave + 1).min(3);
+                        cx.notify();
+                    })),
+            )
+            .child(
+                Button::new("voice-on", "Voice")
+                    .size(ControlSize::Small)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.voice_input = true;
+                        cx.notify();
+                    })),
             )
             .into_any_element()
     }
@@ -765,6 +820,7 @@ impl Render for Parts {
         let rating = self.rating_demo(cx);
         let tiles = self.tiles_demo(cx);
         let dialogs = self.dialogs_demo(cx);
+        let modes = self.modes_demo(cx);
         let dialog = self.dialog(window, cx);
         let banners = div()
             .flex()
@@ -824,6 +880,7 @@ impl Render for Parts {
                             ("Rating", rating),
                             ("Tiles", tiles),
                             ("Dialogs", dialogs),
+                            ("Mode chips", modes),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -893,6 +950,8 @@ fn main() {
             version_name,
             name_error: None,
             named: "No version named yet.".into(),
+            octave: 1,
+            voice_input: true,
         }
     })
 }

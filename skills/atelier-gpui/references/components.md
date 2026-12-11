@@ -262,6 +262,11 @@ the scale: green to −6 dB, yellow to full scale, red over it, floor −60 dB);
 lights the clip light at the hot end until the person clicks to clear it. A meter fills the height
 its parent is stretched to; no absolute pinning needed.
 
+A mode that is on and not the default ("MIDI +1 oct", "Voice input") is a `ModeChip::new(id,
+label).on_reset(..)` shown only while it is on: a badge with a close mark that turns the mode off
+at a press (tooltip `Strings::turn_off`, or `.tooltip("Back to the keyboard's own octave")`).
+`.tone(Tone::Warning)` for a mode that changes what is recorded. A `Badge` stays read-only.
+
 `Stat::new("Integrated", "−14.2").unit("LUFS")` — one figure a panel reports: a faint caption
 over a large mono number and its unit. `Stat::empty(caption)` (or `Stat::maybe(caption,
 Option)`) shows a dash before anything is measured, never a zero. `.size(TextSize::Display)`

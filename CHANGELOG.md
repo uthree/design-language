@@ -14,6 +14,22 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: mode chips
+
+### Added
+
+- `ModeChip`: a mode that is on, shown only while it is, that a press turns off ("MIDI +1 oct",
+  "Voice input"). `Strings::turn_off` is its default tooltip.
+
+### Workarounds you can delete
+
+- Pressable badges of your own in a transport (Auris: `ui/transport_bar.rs`'s octave and voice
+  input chips).
+
+### Web
+
+- `modeChip({ label, tone, icon, tooltip, onReset })`, `button.at-mode-chip`.
+
 ## Unreleased: dialogs with lists and names
 
 ### Added

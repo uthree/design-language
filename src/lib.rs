@@ -85,7 +85,8 @@ pub use color::{ColorPicker, ColorSwatch, Hsv, HsvChannel, hex, parse_hex};
 pub use controls::{Checkbox, Knob, Segment, SegmentedControl, Slider, Switch, TextField};
 pub use dialog::{DIALOG_CONTEXT, Dialog, DialogItem};
 pub use display::{
-    Avatar, AvatarKind, Badge, Divider, Kbd, LevelMeter, METER_FLOOR_DB, Spinner, StatusDot, Tone,
+    Avatar, AvatarKind, Badge, Divider, Kbd, LevelMeter, METER_FLOOR_DB, ModeChip, Spinner,
+    StatusDot, Tone,
 };
 pub use drop::{DropZone, DroppedFiles, sort_dropped};
 pub use focus::{

@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, openDialog, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -341,4 +341,16 @@ card("Dialogs", (section) => {
   row.className = "row";
   row.append(exportButton, nameButton);
   section.append(row, said);
+});
+
+// ModeChip: shown only while a mode is on; a press puts it back to normal.
+card("Mode chips", (section) => {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(
+    modeChip({ label: "MIDI +1 oct", tooltip: "Back to the keyboard's own octave" }),
+    modeChip({ label: "Voice input", icon: "mic", tone: "warning" }),
+  );
+  hydrate(row);
+  section.append(row);
 });

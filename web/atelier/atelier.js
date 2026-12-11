@@ -3273,3 +3273,23 @@ export function zoomSlider(root, { scale = 1, min = 0.5, max = 2.5, label, onCha
     },
   };
 }
+
+/// A mode that is on, which a press turns off, as `ModeChip` is in gpui:
+/// `modeChip({ label, tone: "accent", icon, tooltip, onReset })`. The chip removes itself on
+/// the press and fires `atelier:mode-reset`.
+export function modeChip({ label, tone = "accent", icon: iconName, tooltip = "Turn off", onReset } = {}) {
+  const chip = element("button", `at-badge at-badge--${tone} at-mode-chip`);
+  chip.type = "button";
+  chip.dataset.tooltip = tooltip;
+  if (iconName) chip.append(icon(iconName));
+  chip.append(label);
+  const close = icon("close");
+  close.classList.add("at-mode-chip__close");
+  chip.append(close);
+  chip.addEventListener("click", (event) => {
+    onReset?.(event);
+    chip.dispatchEvent(new CustomEvent("atelier:mode-reset", { bubbles: true }));
+    chip.remove();
+  });
+  return chip;
+}

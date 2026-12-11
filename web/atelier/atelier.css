@@ -3759,3 +3759,21 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
   color: var(--at-text-faint);
   font-size: var(--at-size-xs);
 }
+
+/* ModeChip: a mode that is on, which a press turns off. A badge with a close mark. */
+button.at-mode-chip {
+  height: 22px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.at-mode-chip:hover {
+  background: color-mix(in srgb, var(--_color) 18%, transparent);
+}
+
+button.at-mode-chip .at-mode-chip__close {
+  width: 10px;
+  height: 10px;
+}
