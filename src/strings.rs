@@ -50,6 +50,8 @@ pub struct Strings {
     pub always_allow: SharedString,
     /// A task's cancel button.
     pub cancel: SharedString,
+    /// The close button of a banner or a notice.
+    pub dismiss: SharedString,
     /// A task's states: queued, working, done, failed, cancelled.
     pub task_states: [SharedString; 5],
     /// The agent's states: ready, working, needs approval, done, stopped.
@@ -204,6 +206,7 @@ impl Strings {
             deny: "Deny".into(),
             always_allow: "Always allow".into(),
             cancel: "Cancel".into(),
+            dismiss: "Dismiss".into(),
             task_states: [
                 "Queued".into(),
                 "Working".into(),
@@ -325,6 +328,7 @@ impl Strings {
             deny: "拒否".into(),
             always_allow: "常に許可".into(),
             cancel: "キャンセル".into(),
+            dismiss: "閉じる".into(),
             task_states: [
                 "待機中".into(),
                 "処理中".into(),

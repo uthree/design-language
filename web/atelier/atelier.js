@@ -2902,3 +2902,33 @@ export function versionList(root, { sections = [], selected = null, empty = "", 
     },
   };
 }
+
+/// A strip that holds a state until it stops being so, as `Banner` is in gpui: `banner({ message,
+/// tone, icon, actions, dismissible })` returns a `.at-banner` element (`data-tone`). `actions`
+/// are `{ label, onClick }`; with `dismissible` it carries a close button that removes it and
+/// fires `atelier:dismiss`.
+export function banner({ message, tone = "neutral", icon: iconName, actions = [], dismissible = false, labels = {} } = {}) {
+  const root = element("div", "at-banner");
+  root.setAttribute("role", tone === "danger" || tone === "warning" ? "alert" : "status");
+  root.dataset.tone = tone;
+  const mark = iconName || { success: "check", warning: "alert", danger: "alert", agent: "sparkles" }[tone];
+  if (mark) root.append(icon(mark));
+  root.append(element("span", "at-banner__message", message));
+  for (const action of actions) {
+    const b = element("button", "at-button at-button--sm", action.label);
+    b.addEventListener("click", (event) => action.onClick?.(event));
+    root.append(b);
+  }
+  if (dismissible) {
+    const close = element("button", "at-button at-button--sm at-button--ghost at-button--icon");
+    close.setAttribute("aria-label", labels.dismiss || "Dismiss");
+    close.dataset.tooltip = labels.dismiss || "Dismiss";
+    close.append(icon("close"));
+    close.addEventListener("click", () => {
+      root.dispatchEvent(new CustomEvent("atelier:dismiss", { bubbles: true }));
+      root.remove();
+    });
+    root.append(close);
+  }
+  return root;
+}

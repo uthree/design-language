@@ -381,6 +381,14 @@ setting changes, not the control. Errors say what is wrong and how to fix it, ne
 - `Disclosure::new(id, label, open).on_toggle(..)`.
 - `EmptyState::new(icon, title).description(..).action(button)`.
 
+
+A state the person should keep in mind until it ends — a version playing in the song's place, a
+missing SoundFont, a read-only document — is a `Banner` across the top of the window or panel:
+`Banner::new(id, "Playing “Chorus lift” in place of the song").tone(Tone::Accent)
+.icon(IconName::Headphones).action(Button::new(..,"Back to the song").size(Small))`, and
+`.on_dismiss(..)` for one the person may put away. The `StatusBar` reports what just happened
+and the next message replaces it; a question that must be answered first is a `Dialog`.
+
 ## Media and choices
 
 - `AudioPlayer::new(id, position, "1:32", "2:00").peaks(peaks).playing(bool).volume(v)` — a

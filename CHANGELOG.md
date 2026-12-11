@@ -14,6 +14,23 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: banners
+
+### Added
+
+- `Banner`: a strip across the top of a window or panel that holds a state until it ends, in a
+  tone's wash with its mark, with up to a couple of `action`s and an optional close button
+  (`on_dismiss`). `Strings::dismiss` names that button.
+
+### Workarounds you can delete
+
+- A strip of your own over a panel that says a mode is on and offers the way out (Auris: the
+  history panel's "hearing" row), or a status-line message repeated so it is not lost.
+
+### Web
+
+- `banner({ message, tone, icon, actions, dismissible })`, `.at-banner[data-tone]`.
+
 ## Unreleased: version history
 
 ### Added

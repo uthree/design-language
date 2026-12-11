@@ -86,6 +86,7 @@ Class names follow the Rust components, and modifiers follow their builders:
 | `Badge`, `StatusDot`, `Kbd`, `Avatar` | `.at-badge--success` etc., `.at-status-dot`, `.at-kbd`, `.at-avatar` |
 | `ProgressBar`, `Spinner`, `Skeleton` | `.at-progress`, `.at-spinner`, `.at-skeleton` |
 | `LevelMeter` (`peak`, `clipped`, `horizontal`, `LevelMeter::position(db)`) | `.at-meter` with `--level` and `--peak` (0 to 1), a `.at-meter__peak` child, `data-clipped`, `.at-meter--horizontal`; `setMeter(element, { level, peak, clipped })` and `meterPosition(db)` from `atelier.js`. The older `<span style="height: …">` fill still works. |
+| `Banner` (`tone`, `icon`, `action`, `on_dismiss`) | `banner({ message, tone, icon, actions, dismissible, labels })` from `atelier.js`, returning `.at-banner[data-tone]`; `atelier:dismiss` |
 | `TitleBar`, `Toolbar`, `Sidebar`, `StatusBar` | `.at-title-bar`, `.at-toolbar`, `.at-sidebar`, `.at-status-bar`, each with `.at-chrome` |
 | `TitleBar::app_icon` | `<img class="at-title-bar__icon" src="…/icon-small.svg" alt="">`, first in the leading `.at-title-bar__side`; hidden on macOS (`data-platform="mac"`, set by `atelier.js`) |
 | `Composer`, `ContextChip`, user and assistant messages | `.at-composer`, `.at-context-chip`, `.at-user-message`, `.at-assistant-message` |

@@ -89,7 +89,7 @@ pub use focus::{
     focus_visible, set_focus_visible, tab_navigation,
 };
 pub use follow::{BackToPlayhead, Follow, PlayheadSide};
-pub use form::{FormField, FormGroup, LabelPlacement, StatusBar};
+pub use form::{Banner, FormField, FormGroup, LabelPlacement, StatusBar};
 pub use frame::{TitleBar, WindowFrame, custom_frame, title_bar_icon_size};
 pub use history::{VersionList, VersionRow};
 pub use icon::{Assets, Icon, IconName, IconSource, ProviderLogo};

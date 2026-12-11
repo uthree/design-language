@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { contextMenu, hydrate, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, hydrate, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -79,10 +79,25 @@ card("Scrollbar", (section) => {
 
 // VersionList: undone edits, then versions; the chosen one shows what changed since.
 card("Version history", (section) => {
+  const frame = document.createElement("div");
+  frame.className = "studio-history";
   const root = document.createElement("div");
-  root.className = "studio-history";
-  section.append(root);
-  let hearing = null;
+  section.append(frame);
+  let hearing = "v3";
+  let strip = null;
+  const showHearing = () => {
+    strip?.remove();
+    strip = null;
+    if (!hearing) return;
+    const name = versions.find(([id]) => id === hearing)[1];
+    strip = banner({
+      message: `Playing \u201c${name}\u201d in place of the song`,
+      tone: "accent",
+      icon: "headphones",
+      actions: [{ label: "Back to the song", onClick: () => { hearing = null; showHearing(); list.update({ sections: sections() }); } }],
+    });
+    frame.prepend(strip);
+  };
   const versions = [
     ["v4", "Before the agent's request", "4 min ago", "Agent · 6 tracks, 418 notes", null, ["Strings: 2 clips added in bars 17–24", "Drums: 36 notes moved"]],
     ["v3", "Chorus lift", "1 h ago", "You · 6 tracks, 377 notes", "the one with the key change", ["Bass: new clip, bars 9–16", "Tempo 118 → 120 BPM", "Vocal: lyrics in bars 9–12"]],
@@ -98,9 +113,23 @@ card("Version history", (section) => {
       })),
     },
   ];
+  frame.append(root);
   const list = versionList(root, { sections: sections(), selected: "v3", empty: "No versions yet." });
+  showHearing();
   root.addEventListener("atelier:version-action", (event) => {
     if (event.detail.value === "listen") hearing = hearing === event.detail.id ? null : event.detail.id;
     list.update({ sections: sections() });
+    showHearing();
   });
+});
+
+// Banner: states the person should keep in mind, and the way out of them.
+card("Banners", (section) => {
+  const frame = document.createElement("div");
+  frame.className = "studio-history";
+  frame.append(
+    banner({ message: "2 parts have no sound: the SoundFont Strings.sf2 is missing.", tone: "warning", actions: [{ label: "Find it…" }], dismissible: true }),
+    banner({ message: "Opened read-only: another window is editing this song." }),
+  );
+  section.append(frame);
 });

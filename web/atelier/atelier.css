@@ -3402,3 +3402,37 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
   gap: var(--at-space-sm);
   padding-top: var(--at-space-xs);
 }
+
+/* Banner: a strip across the top of a window or panel that holds a state until it ends. */
+.at-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-height: calc(var(--at-control-md) + var(--at-space-sm));
+  padding: var(--at-space-xs) var(--at-space-md);
+  border-bottom: 1px solid var(--at-border);
+  background: var(--at-hover);
+  color: var(--at-text);
+  font-size: var(--at-size-sm);
+}
+
+.at-banner > .at-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.at-banner__message {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-banner[data-tone="accent"] { background: var(--at-accent-wash); color: var(--at-accent-text); }
+.at-banner[data-tone="success"] { background: var(--at-success-wash); color: var(--at-success); }
+.at-banner[data-tone="warning"] { background: var(--at-warning-wash); color: var(--at-warning); }
+.at-banner[data-tone="danger"] { background: var(--at-danger-wash); color: var(--at-danger); }
+.at-banner[data-tone="agent"] { background: var(--at-agent-wash); color: var(--at-agent); }
+
+.at-banner .at-button {
+  color: var(--at-text);
+}

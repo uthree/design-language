@@ -8,8 +8,8 @@
 mod common;
 
 use atelier::{
-    ActiveTheme, Appearance, Button, ContextMenu, ControlSize, Direction, IconName, Label,
-    ListItem, MenuItem, Scrollbar, SectionHeader, TextColor, TextSize, TitleBar, VersionList,
+    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, IconName, Label,
+    ListItem, MenuItem, Scrollbar, SectionHeader, TextColor, TextSize, TitleBar, Tone, VersionList,
     VersionRow, WindowFrame,
 };
 use common::Themed;
@@ -213,12 +213,33 @@ impl Parts {
             }
             row
         });
+        let hearing = self.hearing.map(|index| {
+            Banner::new(
+                "hearing",
+                format!(
+                    "Playing \u{201c}{}\u{201d} in place of the song",
+                    VERSIONS[index].0
+                ),
+            )
+            .tone(Tone::Accent)
+            .icon(IconName::Headphones)
+            .action(
+                Button::new("hear-song", "Back to the song")
+                    .size(ControlSize::Small)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.hearing = None;
+                        cx.notify();
+                    })),
+            )
+        });
         div()
             .w(px(380.))
             .rounded(theme.shape.radius_md)
+            .overflow_hidden()
             .border_1()
             .border_color(theme.colors.border)
             .bg(theme.colors.background)
+            .children(hearing)
             .child(
                 VersionList::new("history")
                     .section("Undone edits", undone)
@@ -291,6 +312,28 @@ impl Render for Parts {
         let menu = self.menu_demo(cx);
         let scroll = self.scroll_demo(cx);
         let history = self.history_demo(cx);
+        let banners = div()
+            .flex()
+            .flex_col()
+            .w(px(620.))
+            .rounded(theme.shape.radius_md)
+            .overflow_hidden()
+            .border_1()
+            .border_color(theme.colors.border)
+            .child(
+                Banner::new(
+                    "missing-font",
+                    "2 parts have no sound: the SoundFont Strings.sf2 is missing.",
+                )
+                .tone(Tone::Warning)
+                .action(Button::new("relink", "Find it…").size(ControlSize::Small))
+                .on_dismiss(|_, _, _| {}),
+            )
+            .child(Banner::new(
+                "read-only",
+                "Opened read-only: another window is editing this song.",
+            ))
+            .into_any_element();
         let switch = common::theme_switch(self, cx);
         WindowFrame::new()
             .font(theme.typography.ui.clone())
@@ -317,7 +360,8 @@ impl Render for Parts {
                     .gap(theme.spacing.xl)
                     .child(Self::section("Context menu", menu, cx))
                     .child(Self::section("Scrollbar", scroll, cx))
-                    .child(Self::section("Version history", history, cx)),
+                    .child(Self::section("Version history", history, cx))
+                    .child(Self::section("Banners", banners, cx)),
             )
             .children(self.context_menu(cx))
     }
@@ -333,7 +377,7 @@ fn main() {
         said: "Right-click the clip, or press the button.",
         takes: ScrollHandle::new(),
         version: Some(1),
-        hearing: None,
+        hearing: Some(1),
         undone: true,
     })
 }
