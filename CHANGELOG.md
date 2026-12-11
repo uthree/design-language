@@ -14,6 +14,27 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: menus that open where they are asked for
+
+### Added
+
+- `ContextMenu`: a menu opened at a point, for a right-click or a "+ Add" button. It lays itself
+  over the window, moves in from the window's edges and scrolls when taller, takes focus on its
+  first row that can be pressed, moves with Up, Down, Home and End, and calls `on_dismiss` on
+  Escape, a press outside it, or after a row is pressed. `title`, `heading`, `separator`,
+  `min_width` and `width`; `MENU_CONTEXT` is its key context.
+- `MenuItem::track_focus`, so a menu can move focus between its rows.
+
+### Workarounds you can delete
+
+- A menu of your own with an anchor, viewport clamping, arrow-key highlighting and a press-out
+  to close (Auris: `ui/context_menu/menu.rs`): build it as a `ContextMenu` of `MenuItem`s.
+
+### Web
+
+- `contextMenu({ x, y, title, items, minWidth, onClose })` opens the same menu at a point, as
+  `.at-context-menu`; menus that open are no longer listed as not yet ported.
+
 ## Unreleased: tool groups start closed
 
 ### Changed

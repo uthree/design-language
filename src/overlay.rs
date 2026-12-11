@@ -12,7 +12,6 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 
-use crate::focus::focusable;
 use crate::icon::{Icon, IconName, IconSource};
 use crate::text::{Label, TextColor, TextSize};
 use crate::theme::{ActiveTheme, Theme};
@@ -136,7 +135,7 @@ impl RenderOnce for Popover {
     }
 }
 
-type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+pub(crate) type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
 /// One row of a menu. A row with [`MenuItem::on_click`] is a tab stop.
 #[derive(IntoElement)]
@@ -150,6 +149,7 @@ pub struct MenuItem {
     danger: bool,
     disabled: bool,
     on_click: Option<ClickHandler>,
+    focus: Option<gpui::FocusHandle>,
 }
 
 impl MenuItem {
@@ -165,6 +165,7 @@ impl MenuItem {
             danger: false,
             disabled: false,
             on_click: None,
+            focus: None,
         }
     }
 
@@ -205,6 +206,23 @@ impl MenuItem {
         self
     }
 
+    /// Track `handle` as the row's focus, so the menu that holds the row can move focus to it.
+    /// [`crate::ContextMenu`] does this for its rows.
+    pub fn track_focus(mut self, handle: &gpui::FocusHandle) -> Self {
+        self.focus = Some(handle.clone());
+        self
+    }
+
+    /// Whether the row can be pressed.
+    pub(crate) fn enabled(&self) -> bool {
+        !self.disabled && self.on_click.is_some()
+    }
+
+    /// Take the row's handler, to wrap it.
+    pub(crate) fn take_click(&mut self) -> Option<ClickHandler> {
+        self.on_click.take()
+    }
+
     /// Called on click, Enter or Space. Close the menu there.
     pub fn on_click(
         mut self,
@@ -226,11 +244,12 @@ impl RenderOnce for MenuItem {
         } else {
             colors.text
         };
-        let row = focusable(
+        let row = crate::focus::focusable_with(
             div().id(self.id.clone()),
             &self.id,
             self.disabled || self.on_click.is_none(),
             theme.shape.radius_sm,
+            self.focus.as_ref(),
             window,
             cx,
         )

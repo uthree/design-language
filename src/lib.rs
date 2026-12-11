@@ -54,6 +54,7 @@ mod layout;
 mod log_view;
 mod markdown;
 mod media;
+mod menu;
 pub mod metal;
 pub mod motion;
 mod overlay;
@@ -101,6 +102,7 @@ pub use layout::{
 pub use log_view::{LogLevel, LogLine, LogView};
 pub use markdown::Markdown;
 pub use media::AudioPlayer;
+pub use menu::{ContextMenu, MENU_CONTEXT};
 pub use metal::MetalBackdrop;
 pub use motion::{Measure, Morph, Motion};
 pub use overlay::{Completion, Completions, MenuItem, Popover, Tooltip, menu_separator};
@@ -146,9 +148,9 @@ pub fn init(cx: &mut gpui::App, theme: Theme) {
 pub mod prelude {
     pub use crate::{
         ActiveStrings, ActiveTheme, Appearance, Assets, Avatar, Badge, Button, ButtonVariant, Card,
-        Checkbox, ControlSize, Dialog, Direction, Divider, EmptyState, FormField, FormGroup, Icon,
-        IconName, Label, ListItem, MenuItem, Popover, SectionHeader, Sidebar, Slider, Spinner,
-        StatusBar, Strings, Switch, Tabs, TextColor, TextField, TextInput, TextInputEvent,
-        TextSize, Theme, TitleBar, Tone, Toolbar, Tooltip, WindowFrame,
+        Checkbox, ContextMenu, ControlSize, Dialog, Direction, Divider, EmptyState, FormField,
+        FormGroup, Icon, IconName, Label, ListItem, MenuItem, Popover, SectionHeader, Sidebar,
+        Slider, Spinner, StatusBar, Strings, Switch, Tabs, TextColor, TextField, TextInput,
+        TextInputEvent, TextSize, Theme, TitleBar, Tone, Toolbar, Tooltip, WindowFrame,
     };
 }

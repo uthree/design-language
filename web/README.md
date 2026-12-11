@@ -95,6 +95,7 @@ Class names follow the Rust components, and modifiers follow their builders:
 | `PlanView`, `StepList` | `planView(element, { title, steps, open })`, firing `atelier:toggle`; `.at-plan`, `ol.at-steps > li.at-step--done/running/pending/failed/skipped` |
 | `ChangedFiles`, `FileChange`, `ChangeKind` | `changedFiles(element, { title, files, actions })`, firing `atelier:open-file` with `{ index, path }`; `.at-changes`, `.at-change[data-kind]` |
 | `graph::NodeCanvas`, `GraphNode`, `NodeField`, `Wire`, `NodeState` | `nodeCanvas(element, { portTypes, nodes, wires, legend, labels })` (a node's `comments` are drawn as notes; an input with `many: true` takes any number of wires; states include `working`, `needs-answer` and `needs-choice`), returning `add`, `remove`, `update`, `setState`, `connect`, `disconnect`, `select`, `undoAgentNode`, `resetView`, `nodes`, `wires`, `downstream`, `executionOrder`; `atelier:node-select`, `node-move`, `node-connect`, `node-disconnect`, `node-remove`, `node-keep`, `node-undo`, `node-comment`; `.at-node-canvas`, `.at-node`, `.at-node__comment` |
+| `ContextMenu` (`title`, `item`, `heading`, `separator`, `min_width`, `on_dismiss`) | `contextMenu({ x, y, title, items, minWidth, onClose })` from `atelier.js`, returning `{ element, close }`; items are `{ label, icon, shortcut, description, checked, danger, disabled, onSelect }`, `"separator"` or `{ heading }`; `.at-context-menu` |
 | `MenuItem::description`, `.danger()` | `.at-menu-item--described` with `.at-menu-item__text` and `.at-menu-item__description`, `.at-menu-item--danger` |
 | `ChatView` (`push`, `append`, `finish`, `set_tool_state`, `answer`, `jump_to_latest`, `open_attachments`, `ChatEvent::Decided`, `ChatEvent::Chose`, `ChatEvent::OpenAttachment`), `ChatAttachment` | `chat(element, { panel, logo, strings, openAttachments })` from `atelier.js`, returning `push`, `append`, `finish`, `setToolState`, `answer`, `jumpToLatest`; `atelier:decided` events with `{ id, decision }`, `atelier:chose` with `{ id, picked }` for a `choices` entry, `atelier:open-attachment` with `{ id, index, label }`; a user entry's `attachments` are labels or `{ label, icon }` |
 | `Markdown` | `markdown(element, text, { labels })`, `.at-markdown` (answers in `chat()` use it) |
@@ -192,9 +193,9 @@ to WebAssembly would bring them over. The liquid-metal backdrop is not ported ye
 
 The prototype covers the tokens, the core controls, the window frame, the agent transcript and
 composer, dialogs and approvals, the activity line, plan and changed files, the node canvas,
-preferences, Markdown, choice cards, the message queue, the conversation list, and the backdrops. Still to come: menus that open (the menu is
-styled, not positioned; the permission picker's menu is the exception), plots (and with them `LinePlot::on_drag`) and the instrument controls such as
-`PianoKeyboard`, `NoteRoll` and `ReadoutStrip`/`Readout`, and the effort picker's `note` and
+preferences, Markdown, choice cards, the message queue, the conversation list, menus that open, and
+the backdrops. Still to come: plots (and with them `LinePlot::on_drag`) and the instrument
+controls such as `PianoKeyboard`, `NoteRoll` and `ReadoutStrip`/`Readout`, and the effort picker's `note` and
 `EffortButton::disabled`. `IconName::Menu` is in the generated icons.
 
 `AgentConnection` and `AgentFeed` (the `agents` feature) stay native: they run the CLI as a

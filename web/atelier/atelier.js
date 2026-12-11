@@ -2712,3 +2712,93 @@ export function logView(root, { lines = [] } = {}) {
     update,
   };
 }
+
+/// A menu opened at a point, as `ContextMenu` is in gpui: `contextMenu({ x, y, title, items,
+/// minWidth, onClose })`. `items` are `{ label, icon, shortcut, description, checked, danger,
+/// disabled, onSelect }`, `"separator"` or `{ heading }`. It lays itself over the page at
+/// `x`, `y` (client coordinates), moves in from the window's edges and scrolls when taller than
+/// the window, focuses its first row, moves with the arrow keys, Home and End, and closes on
+/// Escape, a press outside it, or a chosen row (after calling its `onSelect`). Returns `{ element,
+/// close }`; `onClose` runs once, however it closed.
+export function contextMenu({ x = 0, y = 0, title, items = [], minWidth, onClose } = {}) {
+  const menu = element("div", "at-menu at-context-menu");
+  menu.setAttribute("role", "menu");
+  if (minWidth) menu.style.minWidth = `${minWidth}px`;
+  if (title) menu.append(element("div", "at-context-menu__title", title));
+  const rows = [];
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener("pointerdown", outside, true);
+    menu.remove();
+    onClose?.();
+  };
+  const outside = (event) => {
+    if (!menu.contains(event.target)) close();
+  };
+  for (const item of items) {
+    if (item === "separator") {
+      menu.append(element("div", "at-menu-separator"));
+      continue;
+    }
+    if (item.heading) {
+      menu.append(element("div", "at-context-menu__heading", item.heading));
+      continue;
+    }
+    const row = element("button", "at-menu-item");
+    row.setAttribute("role", item.checked === undefined ? "menuitem" : "menuitemcheckbox");
+    if (item.checked !== undefined) row.setAttribute("aria-checked", String(Boolean(item.checked)));
+    if (item.danger) row.classList.add("at-menu-item--danger");
+    row.disabled = Boolean(item.disabled);
+    const check = element("span", "at-menu-item__check");
+    if (item.checked) check.append(icon("check"));
+    row.append(check);
+    if (item.icon) row.append(icon(item.icon));
+    if (item.description) {
+      row.classList.add("at-menu-item--described");
+      const text = element("span", "at-menu-item__text");
+      text.append(element("span", "", item.label), element("span", "at-menu-item__description", item.description));
+      row.append(text);
+    } else {
+      const label = element("span", "at-context-menu__label", item.label);
+      row.append(label);
+    }
+    if (item.shortcut) row.append(element("span", "at-context-menu__shortcut", item.shortcut));
+    row.addEventListener("click", () => {
+      item.onSelect?.();
+      close();
+    });
+    rows.push(row);
+    menu.append(row);
+  }
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
+    const live = rows.filter((row) => !row.disabled);
+    if (!live.length) return;
+    const at = live.indexOf(document.activeElement);
+    const to = {
+      ArrowDown: live[(at + 1) % live.length],
+      ArrowUp: live[(at - 1 + live.length) % live.length],
+      Home: live[0],
+      End: live[live.length - 1],
+    }[event.key];
+    if (to) {
+      event.preventDefault();
+      to.focus();
+    }
+  });
+  document.body.append(menu);
+  const margin = 8;
+  menu.style.maxHeight = `${innerHeight - margin * 2}px`;
+  const box = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(margin, Math.min(x, innerWidth - box.width - margin))}px`;
+  menu.style.top = `${Math.max(margin, Math.min(y, innerHeight - box.height - margin))}px`;
+  rows.find((row) => !row.disabled)?.focus();
+  setTimeout(() => document.addEventListener("pointerdown", outside, true));
+  return { element: menu, close };
+}

@@ -153,6 +153,10 @@ check error 'Claim[A-Za-z]*Activation' \
 check warn 'KeyBinding::new\("(space|enter)",[^)]*None\)' \
     "a global single-key shortcut. It already yields to focused Atelier controls; scope it with Some(\"!AtelierControl\") if it must also stay out of your own focusable views."
 
+# Menus, scrolling and other parts taken from Auris (December 2026).
+check warn 'struct ContextMenu\b' \
+    "a menu of your own that opens at a point: atelier::ContextMenu positions it inside the window, moves focus with the arrows and closes on Escape, a press outside or a chosen row."
+
 # Theme.
 check error 'has_global::<atelier::Theme>' \
     "atelier::init may be called again (it binds keys only once), and Theme::install switches themes; no need to check which one to call."

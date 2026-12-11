@@ -92,7 +92,7 @@ the control in a mock-up.
 | A command that needs more input first | label ends in `…` ("Export…", "Choose…") | `…` on an immediate command |
 | A command that destroys or discards | `ButtonVariant::Danger` / `MenuItem::danger()`, named with verb and object ("Delete track") | "OK" under "Are you sure?" |
 | Handing work to the agent | `ButtonVariant::Agent` with `IconName::Sparkles` | agent colour on anything else |
-| Secondary commands on an object | a visible menu button or a context menu: `Popover` of `MenuItem` | hover-only icon strips (the transcript's message actions are the one exception) |
+| Secondary commands on an object | a visible menu button (`Popover` of `MenuItem`) or a `ContextMenu` at the pointer | hover-only icon strips (the transcript's message actions are the one exception) |
 | Copying something | `CopyButton` | a `Button` that copies silently |
 | An agent's proposed change | `agent::ApprovalCard`, and Keep / Undo on the changed thing itself | a toast with "Undo" only |
 

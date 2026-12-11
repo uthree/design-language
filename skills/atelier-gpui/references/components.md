@@ -511,7 +511,15 @@ with the whole text in a tooltip. Pressing one never drags the node; it selects 
 
 `Popover::new().w(..).child(MenuItem::new(id, "Duplicate").shortcut("Ctrl+D").on_click(..))`,
 `menu_separator(cx)`, `MenuItem::checked/danger/disabled/icon`. Position them with gpui's
-`anchored()` + `deferred()`. Tooltips: `Button::tooltip(..)`, or on any stateful div
+`anchored()` + `deferred()`.
+
+A menu opened at a point — a right-click, a "+ Add" button — is a `ContextMenu`:
+`ContextMenu::new(id, event.position).title("Verse 2").item(MenuItem::new(..).on_click(..))
+.separator().heading("Playback").item(..).on_dismiss(cx.listener(|this, _: &(), _, cx| ..))`.
+Keep the point while it is open and draw it anywhere in the window. It stays inside the window
+and scrolls when taller, focuses its first live row, moves with Up/Down/Home/End, and calls
+`on_dismiss` on Escape, a press outside it, or after a row's `on_click`: stop drawing it there and
+put focus back on what opened it. Tooltips: `Button::tooltip(..)`, or on any stateful div
 `.tooltip(|window, cx| Tooltip::new("Text").shortcut("⌘B").build(window, cx))`.
 
 `Completions::new(id).items([Completion::new("/model").description("Switch model").matched(hits)])

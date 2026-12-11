@@ -17,6 +17,7 @@
       .inspector { width: 340px; }
       .inspector__body { display: flex; flex-direction: column; gap: var(--at-space-md); padding: var(--at-space-md); }
       .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--at-space-lg); padding: var(--at-space-xl); }
+      .studio-clip { display: flex; align-items: center; width: 200px; height: 48px; padding: 0 10px; border: 1px solid var(--at-accent); border-radius: var(--at-radius-sm); background: var(--at-accent-wash); font-size: var(--at-size-sm); }
       .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--at-space-sm); }
       .stack { display: flex; flex-direction: column; gap: var(--at-space-md); }
       .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
@@ -942,5 +943,6 @@ Remember to print the stems at 48 kHz.</textarea></span>
       window.atelierBackdrop = backdrop;
       document.body.dataset.ready = backdrop ? "webgpu" : "css";
     </script>
+    <script type="module" src="./showcase-parts.js"></script>
   </body>
 </html>
