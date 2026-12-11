@@ -3777,3 +3777,42 @@ button.at-mode-chip .at-mode-chip__close {
   width: 10px;
   height: 10px;
 }
+
+/* AddableGroup: only the rows in use, and an Add menu for the rest. */
+.at-addable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-sm);
+}
+
+.at-addable__head,
+.at-addable__row {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-width: 0;
+}
+
+.at-addable__title {
+  flex: 1;
+  color: var(--at-text);
+  font-size: var(--at-size-sm);
+  font-weight: var(--at-label-weight);
+}
+
+.at-addable__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-sm);
+}
+
+.at-addable__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.at-addable__empty {
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}

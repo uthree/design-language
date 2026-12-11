@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
+import { addableGroup, banner, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, serviceRow, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -353,4 +353,35 @@ card("Mode chips", (section) => {
   );
   hydrate(row);
   section.append(row);
+});
+
+// AddableGroup: the techniques a clip plays with, and an Add menu for the rest.
+card("Techniques", (section) => {
+  const all = ["Vibrato", "Legato", "Pizzicato", "Tremolo", "Harmonics"];
+  let used = ["Vibrato", "Legato"];
+  const root = document.createElement("div");
+  const row = (name) => {
+    const line = document.createElement("div");
+    line.className = "row";
+    line.style.flexWrap = "nowrap";
+    line.innerHTML = `<span style="width: 90px"></span><input class="at-slider" type="range" min="0" max="1" step="0.01" value="0.4" style="flex: 1">`;
+    line.firstChild.textContent = name;
+    return line;
+  };
+  const state = () => ({ rows: used.map(row), offers: all.filter((name) => !used.includes(name)) });
+  const group = addableGroup(root, {
+    title: "Techniques",
+    addLabel: "Add technique",
+    empty: "Plays the notes as written.",
+    ...state(),
+    onAdd: (index) => {
+      used = [...used, all.filter((name) => !used.includes(name))[index]];
+      group.update(state());
+    },
+    onRemove: (index) => {
+      used = used.filter((_, at) => at !== index);
+      group.update(state());
+    },
+  });
+  section.append(root);
 });

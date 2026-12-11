@@ -70,6 +70,10 @@ pub struct Strings {
     pub update_failed: SharedString,
     /// The tooltip of a [`crate::ModeChip`]: pressing it goes back to normal.
     pub turn_off: SharedString,
+    /// The add button of a [`crate::AddableGroup`] without a label of its own.
+    pub add: SharedString,
+    /// The tooltip of a row's remove button in a [`crate::AddableGroup`].
+    pub remove_row: SharedString,
     /// A task's states: queued, working, done, failed, cancelled.
     pub task_states: [SharedString; 5],
     /// The agent's states: ready, working, needs approval, done, stopped.
@@ -234,6 +238,8 @@ impl Strings {
             updated: "Updated".into(),
             update_failed: "Update failed".into(),
             turn_off: "Turn off".into(),
+            add: "Add".into(),
+            remove_row: "Remove".into(),
             task_states: [
                 "Queued".into(),
                 "Working".into(),
@@ -365,6 +371,8 @@ impl Strings {
             updated: "更新しました".into(),
             update_failed: "更新できませんでした".into(),
             turn_off: "オフにする".into(),
+            add: "追加".into(),
+            remove_row: "取り除く".into(),
             task_states: [
                 "待機中".into(),
                 "処理中".into(),

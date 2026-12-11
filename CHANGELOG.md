@@ -14,6 +14,23 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: groups you add to
+
+### Added
+
+- `AddableGroup`: a titled group that shows only the rows in use, each with a remove button, and
+  an Add button whose menu offers the rest (`offers`, `offer_described`, `on_add`, `on_remove`,
+  `empty`). `Strings::add` and `Strings::remove_row` in English and Japanese.
+
+### Workarounds you can delete
+
+- An "+ add" menu and removable rows of your own (Auris: `ui/techniques.rs`).
+
+### Web
+
+- `addableGroup(element, { title, rows, offers, addLabel, empty, onAdd, onRemove })`,
+  `.at-addable`.
+
 ## Unreleased: mode chips
 
 ### Added

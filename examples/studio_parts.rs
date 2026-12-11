@@ -9,11 +9,12 @@ mod common;
 
 use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
 use atelier::{
-    ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Dialog, DialogItem,
-    Direction, Divider, DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, ModeChip,
-    PathField, ProviderLogo, Rating, Scrollbar, SectionHeader, ServiceRow, TextColor, TextField,
-    TextInput, TextInputEvent, TextSize, TileGrid, TitleBar, Tone, UpdateNotice, UpdateState,
-    VersionList, VersionRow, WheelIntent, WindowFrame, ZoomSlider, wheel_intent, zoom_factor,
+    ActiveTheme, AddableGroup, Appearance, Banner, Button, ContextMenu, ControlSize, Dialog,
+    DialogItem, Direction, Divider, DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem,
+    ModeChip, PathField, ProviderLogo, Rating, Scrollbar, SectionHeader, ServiceRow, Slider,
+    TextColor, TextField, TextInput, TextInputEvent, TextSize, TileGrid, TitleBar, Tone,
+    UpdateNotice, UpdateState, VersionList, VersionRow, WheelIntent, WindowFrame, ZoomSlider,
+    wheel_intent, zoom_factor,
 };
 use common::Themed;
 use gpui::{
@@ -21,6 +22,9 @@ use gpui::{
     ParentElement, Pixels, Point, Render, ScrollHandle, ScrollWheelEvent, SharedString, Styled,
     Window, div, point, prelude::*, px,
 };
+
+/// Every technique a string part can play with.
+const TECHNIQUES: [&str; 5] = ["Vibrato", "Legato", "Pizzicato", "Tremolo", "Harmonics"];
 
 #[derive(Clone, Copy)]
 enum DialogShown {
@@ -46,6 +50,8 @@ struct Parts {
     /// How far the MIDI keyboard is shifted, in octaves.
     octave: i8,
     voice_input: bool,
+    /// The techniques the clip plays with.
+    techniques: Vec<&'static str>,
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -335,6 +341,50 @@ impl Parts {
                             this.add_dropped(dropped, cx)
                         })),
                 ),
+            )
+            .into_any_element()
+    }
+
+    fn techniques_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let unused: Vec<&'static str> = TECHNIQUES
+            .iter()
+            .copied()
+            .filter(|technique| !self.techniques.contains(technique))
+            .collect();
+        div()
+            .w(px(420.))
+            .p(theme.spacing.md)
+            .rounded(theme.shape.radius_md)
+            .bg(theme.colors.elevated)
+            .border_1()
+            .border_color(theme.colors.border)
+            .child(
+                AddableGroup::new("techniques", "Techniques")
+                    .rows(self.techniques.iter().map(|technique| {
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(theme.spacing.md)
+                            .child(div().w(px(90.)).child(Label::new(*technique)))
+                            .child(
+                                div().flex_1().child(
+                                    Slider::new(0.4)
+                                        .id(SharedString::from(format!("amount-{technique}"))),
+                                ),
+                            )
+                    }))
+                    .offers(unused.clone())
+                    .add_label("Add technique")
+                    .empty("Plays the notes as written.")
+                    .on_add(cx.listener(move |this, index: &usize, _, cx| {
+                        this.techniques.push(unused[*index]);
+                        cx.notify();
+                    }))
+                    .on_remove(cx.listener(|this, index: &usize, _, cx| {
+                        this.techniques.remove(*index);
+                        cx.notify();
+                    })),
             )
             .into_any_element()
     }
@@ -821,6 +871,7 @@ impl Render for Parts {
         let tiles = self.tiles_demo(cx);
         let dialogs = self.dialogs_demo(cx);
         let modes = self.modes_demo(cx);
+        let techniques = self.techniques_demo(cx);
         let dialog = self.dialog(window, cx);
         let banners = div()
             .flex()
@@ -881,6 +932,7 @@ impl Render for Parts {
                             ("Tiles", tiles),
                             ("Dialogs", dialogs),
                             ("Mode chips", modes),
+                            ("Techniques", techniques),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -952,6 +1004,7 @@ fn main() {
             named: "No version named yet.".into(),
             octave: 1,
             voice_input: true,
+            techniques: vec!["Vibrato", "Legato"],
         }
     })
 }

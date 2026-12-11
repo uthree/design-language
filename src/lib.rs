@@ -31,6 +31,7 @@
 pub use atelier_agents as agents;
 pub use gpui;
 
+mod addable;
 pub mod agent;
 pub mod ambient;
 mod backdrop;
@@ -78,6 +79,7 @@ pub mod viz;
 pub mod web;
 mod window;
 
+pub use addable::AddableGroup;
 pub use ambient::{Ambience, AmbientBackdrop};
 pub use backdrop::BackdropPalette;
 pub use button::{Button, ButtonVariant, ControlSize, CopyButton, binding_label};

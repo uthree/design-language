@@ -3293,3 +3293,60 @@ export function modeChip({ label, tone = "accent", icon: iconName, tooltip = "Tu
   });
   return chip;
 }
+
+/// A titled group holding only the rows in use, with an Add menu for the rest, as
+/// `AddableGroup` is in gpui: `addableGroup(element, { title, rows, offers, addLabel, empty,
+/// onAdd(index), onRemove(index), labels })`. `rows` are elements or strings; `offers` are
+/// labels or `{ label, description }`. Returns `update({ rows, offers })` for the next state.
+export function addableGroup(root, { title, rows = [], offers = [], addLabel, empty, onAdd, onRemove, labels = {} } = {}) {
+  root.classList.add("at-addable");
+  const head = element("div", "at-addable__head");
+  head.append(element("span", "at-addable__title", title));
+  const add = element("button", "at-button at-button--ghost at-button--sm");
+  add.type = "button";
+  add.append(icon("plus"), addLabel || labels.add || "Add");
+  head.append(add);
+  const body = element("div", "at-addable__rows");
+  root.replaceChildren(head, body);
+  let open = null;
+  add.addEventListener("click", () => {
+    if (open) return open.close();
+    const box = add.getBoundingClientRect();
+    open = contextMenu({
+      x: box.left,
+      y: box.bottom + 4,
+      items: offers.map((offer, index) => {
+        const { label, description } = typeof offer === "string" ? { label: offer } : offer;
+        return { label, description, onSelect: () => onAdd?.(index) };
+      }),
+      onClose: () => {
+        open = null;
+      },
+    });
+  });
+  const update = (next = {}) => {
+    ({ rows = rows, offers = offers } = next);
+    add.disabled = offers.length === 0;
+    body.replaceChildren();
+    rows.forEach((row, index) => {
+      const line = element("div", "at-addable__row");
+      const content = typeof row === "string" ? element("span", "", row) : row;
+      content.classList.add("at-addable__content");
+      line.append(content);
+      if (onRemove) {
+        const remove = element("button", "at-button at-button--ghost at-button--sm at-button--icon");
+        remove.type = "button";
+        remove.dataset.tooltip = labels.remove || "Remove";
+        remove.setAttribute("aria-label", labels.remove || "Remove");
+        remove.append(icon("minus"));
+        remove.addEventListener("click", () => onRemove(index));
+        line.append(remove);
+      }
+      body.append(line);
+    });
+    if (!rows.length && empty) body.append(element("p", "at-addable__empty", empty));
+    hydrate(body);
+  };
+  update();
+  return { update };
+}

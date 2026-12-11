@@ -408,6 +408,13 @@ One that asks for a name takes `.field("Name", TextField::new()..child(input))` 
 `.error("A version is already called “Mix 2”.")` under the field, and answer it on the input's
 `TextInputEvent::Submit` as on its last action.
 
+A group of settings where most go unused (the techniques a clip plays with, the effects on a
+bus) is an `AddableGroup::new(id, "Techniques").rows(used).offers(unused).add_label("Add
+technique").on_add(..).on_remove(..)`: only the rows in use show, each with a remove button, and
+the Add button's menu (a `ContextMenu` below it) offers the rest. `.empty("Plays the notes as
+written.")` says what nothing in use means. Removing takes the row out at once; make it undoable
+rather than asking.
+
 ## Media and choices
 
 - `AudioPlayer::new(id, position, "1:32", "2:00").peaks(peaks).playing(bool).volume(v)` — a
