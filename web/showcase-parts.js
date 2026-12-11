@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { addableGroup, banner, chromaWheel, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, serviceRow, spectrogram, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
+import { addableGroup, banner, chromaWheel, contextMenu, modeChip, openDialog, dropZone, hydrate, pathField, rating, runCost, serviceRow, spectrogram, wheelIntent, zoomFactor, zoomSlider, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -410,4 +410,26 @@ card("Analysis", (section) => {
       scroll.push(Array.from({ length: 96 }, (_, band) => Math.min(1, Math.exp(-((band - peak) ** 2) / 6) + 0.5 * Math.exp(-((band - peak * 1.6) ** 2) / 8) + 0.18 * (1 - band / 96))));
     }
   });
+});
+
+// agent::RunCost: the time and tokens a take took; the second is still generating.
+card("Run cost", (section) => {
+  const row = document.createElement("div");
+  row.className = "row";
+  const take = (title, cost) => {
+    const card_ = document.createElement("div");
+    card_.className = "studio-tile";
+    card_.append(title, cost);
+    return card_;
+  };
+  const live = runCost({ elapsed: 42, running: true, input: 8120, output: 640 });
+  row.append(take("Take 1 · Cloud battle", runCost({ elapsed: 84, input: 12034, output: 2311 })), take("Take 2 · generating", live));
+  hydrate(row);
+  section.append(row);
+  let seconds = 42;
+  setInterval(() => {
+    if (!live.isConnected) return;
+    seconds += 1;
+    live.update({ elapsed: seconds, output: 640 + (seconds - 42) * 12 });
+  }, 1000);
 });

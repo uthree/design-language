@@ -3828,3 +3828,15 @@ canvas.at-spectrogram {
   border-radius: var(--at-radius-md);
   image-rendering: auto;
 }
+
+/* agent::RunCost: what a run took, quiet on the card of what it made. */
+.at-run-cost {
+  flex: none;
+  color: var(--at-text-faint);
+  font-family: var(--at-font-mono);
+  font-size: var(--at-size-xs);
+}
+
+.at-run-cost[data-running] {
+  color: var(--at-text-muted);
+}

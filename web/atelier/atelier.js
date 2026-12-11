@@ -3464,3 +3464,24 @@ export function spectrogram(canvas, { rows = 96, columns = 180 } = {}) {
     },
   };
 }
+
+/// What a run cost, as `agent::RunCost` is in gpui: `runCost({ elapsed, running, input, output,
+/// labels })` makes `<span class="at-run-cost">1:24 · 14k tok</span>` with the split of tokens in
+/// its tooltip. `elapsed` is in seconds. Returns the element; `element.update({ elapsed,
+/// running, input, output })` moves it on.
+export function runCost({ elapsed = 0, running = false, input, output, labels = {} } = {}) {
+  const root = element("span", "at-run-cost");
+  const exact = (count) => count.toLocaleString("en-US");
+  root.update = (next = {}) => {
+    ({ elapsed = elapsed, running = running, input = input, output = output } = next);
+    let text = formatElapsed(elapsed);
+    if (input != null && output != null) {
+      text += ` · ${formatCount(input + output)} tok`;
+      root.dataset.tooltip = (labels.tokensInOut || "{} tokens in · {} out").replace("{}", exact(input)).replace("{}", exact(output));
+    }
+    root.textContent = text;
+    root.toggleAttribute("data-running", running);
+  };
+  root.update();
+  return root;
+}

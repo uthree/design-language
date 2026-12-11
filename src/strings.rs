@@ -74,6 +74,8 @@ pub struct Strings {
     pub add: SharedString,
     /// The tooltip of a row's remove button in a [`crate::AddableGroup`].
     pub remove_row: SharedString,
+    /// A [`crate::agent::RunCost`]'s tooltip: the tokens read, then the tokens written.
+    pub tokens_in_out: SharedString,
     /// A task's states: queued, working, done, failed, cancelled.
     pub task_states: [SharedString; 5],
     /// The agent's states: ready, working, needs approval, done, stopped.
@@ -240,6 +242,7 @@ impl Strings {
             turn_off: "Turn off".into(),
             add: "Add".into(),
             remove_row: "Remove".into(),
+            tokens_in_out: "{} tokens in · {} out".into(),
             task_states: [
                 "Queued".into(),
                 "Working".into(),
@@ -373,6 +376,7 @@ impl Strings {
             turn_off: "オフにする".into(),
             add: "追加".into(),
             remove_row: "取り除く".into(),
+            tokens_in_out: "入力 {} トークン · 出力 {}".into(),
             task_states: [
                 "待機中".into(),
                 "処理中".into(),

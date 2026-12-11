@@ -339,6 +339,11 @@ warning under 20 % left and danger under 5 % (`.warn_below`, `.danger_below`); a
 says when it resets instead of a percentage. `.on_click` opens the plan's usage page. Do not
 put usage in the status bar or the panel header as well: one place, where the person sends.
 
+What one run cost goes on the card of what it made (a take, a draft, a generated file), not in
+the composer: `RunCost::new(id, elapsed).tokens(input, output)` is a faint mono "1:24 · 14k
+tok" whose tooltip splits the tokens (`Strings::tokens_in_out`). While the run goes on, pass the
+time so far each frame with `.running(true)`, which lifts it to the muted colour.
+
 ## Words
 
 Components draw their own words — tooltips, Send, "Copied", Allow and Deny, states — from

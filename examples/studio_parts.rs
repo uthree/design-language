@@ -7,7 +7,9 @@
 
 mod common;
 
-use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
+use std::time::Duration;
+
+use atelier::agent::{AgentPanel, Composer, RunCost, SuggestionChip, UserMessage};
 use atelier::{
     ActiveTheme, AddableGroup, Appearance, Banner, Button, ContextMenu, ControlSize, Dialog,
     DialogItem, Direction, Divider, DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem,
@@ -363,6 +365,38 @@ impl Parts {
                         })),
                 ),
             )
+            .into_any_element()
+    }
+
+    fn cost_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let card = |title: &'static str, cost: RunCost| {
+            div()
+                .w(px(260.))
+                .flex()
+                .flex_col()
+                .gap(theme.spacing.xs)
+                .p(theme.spacing.md)
+                .rounded(theme.shape.radius_md)
+                .bg(theme.colors.elevated)
+                .border_1()
+                .border_color(theme.colors.border)
+                .child(Label::new(title))
+                .child(cost)
+        };
+        div()
+            .flex()
+            .gap(theme.spacing.md)
+            .child(card(
+                "Take 1 · Cloud battle",
+                RunCost::new("cost-1", Duration::from_secs(84)).tokens(12_034, 2_311),
+            ))
+            .child(card(
+                "Take 2 · generating",
+                RunCost::new("cost-2", Duration::from_secs(42))
+                    .running(true)
+                    .tokens(8_120, 640),
+            ))
             .into_any_element()
     }
 
@@ -924,6 +958,7 @@ impl Render for Parts {
         let modes = self.modes_demo(cx);
         let techniques = self.techniques_demo(cx);
         let analysis = self.analysis_demo(cx);
+        let cost = self.cost_demo(cx);
         let dialog = self.dialog(window, cx);
         let banners = div()
             .flex()
@@ -986,6 +1021,7 @@ impl Render for Parts {
                             ("Mode chips", modes),
                             ("Techniques", techniques),
                             ("Analysis", analysis),
+                            ("Run cost", cost),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))

@@ -14,6 +14,22 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: run cost
+
+### Added
+
+- `agent::RunCost`: what a run took on the card of what it made, "1:24 · 14k tok", counting
+  while `running`, with the tokens in and out in its tooltip (`Strings::tokens_in_out`).
+  `agent::format_exact` writes a count with its thousands apart.
+
+### Workarounds you can delete
+
+- Time and token badges of your own on candidate cards (Auris: `ui/song_workshop.rs`).
+
+### Web
+
+- `runCost({ elapsed, running, input, output })`, `.at-run-cost`.
+
 ## Unreleased: chroma wheel and spectrogram
 
 ### Added
