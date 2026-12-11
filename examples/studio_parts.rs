@@ -8,8 +8,9 @@
 mod common;
 
 use atelier::{
-    ActiveTheme, Appearance, Button, ContextMenu, Direction, IconName, Label, ListItem, MenuItem,
-    Scrollbar, SectionHeader, TextColor, TextSize, TitleBar, WindowFrame,
+    ActiveTheme, Appearance, Button, ContextMenu, ControlSize, Direction, IconName, Label,
+    ListItem, MenuItem, Scrollbar, SectionHeader, TextColor, TextSize, TitleBar, VersionList,
+    VersionRow, WindowFrame,
 };
 use common::Themed;
 use gpui::{
@@ -28,7 +29,51 @@ struct Parts {
     said: &'static str,
     /// The takes list that scrolls, with its bar.
     takes: ScrollHandle,
+    /// The version chosen in the history, the one playing in the song's place, and the
+    /// walked-back edits still on offer.
+    version: Option<usize>,
+    hearing: Option<usize>,
+    undone: bool,
 }
+
+/// Sample versions: title, when, detail, note, changes since.
+const VERSIONS: [(&str, &str, &str, Option<&str>, &[&str]); 4] = [
+    (
+        "Before the agent's request",
+        "4 min ago",
+        "Agent · 6 tracks, 418 notes",
+        None,
+        &[
+            "Strings: 2 clips added in bars 17–24",
+            "Drums: 36 notes moved",
+        ],
+    ),
+    (
+        "Chorus lift",
+        "1 h ago",
+        "You · 6 tracks, 377 notes",
+        Some("the one with the key change"),
+        &[
+            "Bass: new clip, bars 9–16",
+            "Tempo 118 → 120 BPM",
+            "Vocal: lyrics in bars 9–12",
+        ],
+    ),
+    (
+        "Saved",
+        "Yesterday 18:04",
+        "You · 5 tracks, 290 notes",
+        None,
+        &["Strings: new track"],
+    ),
+    (
+        "Opened",
+        "Yesterday 17:40",
+        "You · 5 tracks, 288 notes",
+        None,
+        &[],
+    ),
+];
 
 impl Themed for Parts {
     fn choice(&mut self) -> &mut (Direction, Appearance) {
@@ -117,6 +162,72 @@ impl Parts {
             .into_any_element()
     }
 
+    fn history_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let undone = self.undone.then(|| {
+            VersionRow::new("undone-0", "3 edits: move notes").trailing(
+                Button::new("undone-restore-0", "Restore")
+                    .size(ControlSize::Small)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.undone = false;
+                        cx.notify();
+                    })),
+            )
+        });
+        let versions = VERSIONS.iter().enumerate().map(|(index, version)| {
+            let (title, when, detail, note, changes) = *version;
+            let mut row = VersionRow::new(("version", index), title)
+                .when(when)
+                .detail(detail)
+                .selected(self.version == Some(index))
+                .on_select(cx.listener(move |this, _, _, cx| {
+                    this.version = (this.version != Some(index)).then_some(index);
+                    cx.notify();
+                }))
+                .action(
+                    Button::new(("version-restore", index), "Restore")
+                        .size(ControlSize::Small)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.version = None;
+                            this.hearing = None;
+                            cx.notify();
+                        })),
+                )
+                .action(
+                    Button::new(("version-listen", index), "Listen")
+                        .icon(IconName::Headphones)
+                        .size(ControlSize::Small)
+                        .selected(self.hearing == Some(index))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.hearing = (this.hearing != Some(index)).then_some(index);
+                            cx.notify();
+                        })),
+                );
+            row = if changes.is_empty() {
+                row.changes("Changes since", ["Nothing has changed since."])
+            } else {
+                row.changes("Changes since", changes.iter().copied())
+            };
+            if let Some(note) = note {
+                row = row.note(note);
+            }
+            row
+        });
+        div()
+            .w(px(380.))
+            .rounded(theme.shape.radius_md)
+            .border_1()
+            .border_color(theme.colors.border)
+            .bg(theme.colors.background)
+            .child(
+                VersionList::new("history")
+                    .section("Undone edits", undone)
+                    .section("Versions", versions)
+                    .empty("No versions yet."),
+            )
+            .into_any_element()
+    }
+
     fn context_menu(&self, cx: &mut Context<Self>) -> Option<ContextMenu> {
         let at = self.menu_at?;
         let say = |what: &'static str| {
@@ -179,6 +290,7 @@ impl Render for Parts {
         let theme = cx.theme().clone();
         let menu = self.menu_demo(cx);
         let scroll = self.scroll_demo(cx);
+        let history = self.history_demo(cx);
         let switch = common::theme_switch(self, cx);
         WindowFrame::new()
             .font(theme.typography.ui.clone())
@@ -204,7 +316,8 @@ impl Render for Parts {
                     .flex_col()
                     .gap(theme.spacing.xl)
                     .child(Self::section("Context menu", menu, cx))
-                    .child(Self::section("Scrollbar", scroll, cx)),
+                    .child(Self::section("Scrollbar", scroll, cx))
+                    .child(Self::section("Version history", history, cx)),
             )
             .children(self.context_menu(cx))
     }
@@ -219,5 +332,8 @@ fn main() {
         muted: false,
         said: "Right-click the clip, or press the button.",
         takes: ScrollHandle::new(),
+        version: Some(1),
+        hearing: None,
+        undone: true,
     })
 }

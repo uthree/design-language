@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { contextMenu, hydrate } from "./atelier/atelier.js";
+import { contextMenu, hydrate, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -75,4 +75,32 @@ card("Scrollbar", (section) => {
     list.append(row);
   }
   section.append(list);
+});
+
+// VersionList: undone edits, then versions; the chosen one shows what changed since.
+card("Version history", (section) => {
+  const root = document.createElement("div");
+  root.className = "studio-history";
+  section.append(root);
+  let hearing = null;
+  const versions = [
+    ["v4", "Before the agent's request", "4 min ago", "Agent · 6 tracks, 418 notes", null, ["Strings: 2 clips added in bars 17–24", "Drums: 36 notes moved"]],
+    ["v3", "Chorus lift", "1 h ago", "You · 6 tracks, 377 notes", "the one with the key change", ["Bass: new clip, bars 9–16", "Tempo 118 → 120 BPM", "Vocal: lyrics in bars 9–12"]],
+    ["v2", "Saved", "Yesterday 18:04", "You · 5 tracks, 290 notes", null, ["Strings: new track"]],
+  ];
+  const sections = () => [
+    { title: "Undone edits", rows: [{ id: "u1", title: "3 edits: move notes", trailing: [{ label: "Restore", value: "restore" }] }] },
+    {
+      title: "Versions",
+      rows: versions.map(([id, title, when, detail, note, changes]) => ({
+        id, title, when, detail, note, changes, changesTitle: "Changes since",
+        actions: [{ label: "Restore", value: "restore" }, { label: "Listen", value: "listen", icon: "headphones", pressed: hearing === id }],
+      })),
+    },
+  ];
+  const list = versionList(root, { sections: sections(), selected: "v3", empty: "No versions yet." });
+  root.addEventListener("atelier:version-action", (event) => {
+    if (event.detail.value === "listen") hearing = hearing === event.detail.id ? null : event.detail.id;
+    list.update({ sections: sections() });
+  });
 });

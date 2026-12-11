@@ -2802,3 +2802,103 @@ export function contextMenu({ x = 0, y = 0, title, items = [], minWidth, onClose
   setTimeout(() => document.addEventListener("pointerdown", outside, true));
   return { element: menu, close };
 }
+
+/// The document's past, as `VersionList` and `VersionRow` are in gpui: `versionList(root, {
+/// sections, selected, empty, error })`. `sections` are `{ title, rows }`; a row is `{ id, title,
+/// when, detail, note, changesTitle, changes, failed, actions, trailing }`, where `actions` (shown
+/// while the row is selected) and `trailing` (always shown) are `{ label, value, icon, pressed }`.
+/// A press on a row fires `atelier:version-select` with `{ id }` (null when it closes the row);
+/// a press on an action fires `atelier:version-action` with `{ id, value }`. Returns `update`
+/// and `select`.
+export function versionList(root, { sections = [], selected = null, empty = "", error = "" } = {}) {
+  root.classList.add("at-version-list");
+  let state = { sections, selected, empty, error };
+  const fire = (name, detail) => root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+  const button = (row, action) => {
+    const b = element("button", "at-button at-button--sm");
+    if (action.icon) b.append(icon(action.icon));
+    b.append(action.label);
+    if (action.pressed !== undefined) b.setAttribute("aria-pressed", String(Boolean(action.pressed)));
+    b.addEventListener("click", (event) => {
+      event.stopPropagation();
+      fire("atelier:version-action", { id: row.id, value: action.value ?? action.label });
+    });
+    return b;
+  };
+  const render = () => {
+    root.replaceChildren();
+    for (const section of state.sections) {
+      if (!section.rows?.length) continue;
+      root.append(element("div", "at-version-list__caption", section.title));
+      for (const row of section.rows) {
+        const chosen = row.id === state.selected;
+        const item = element("div", "at-version");
+        if (chosen) item.dataset.selected = "";
+        const head = element("div", "at-version__head");
+        const selectable = row.selectable !== false && !(row.trailing?.length && !row.changes && !row.actions);
+        if (selectable) {
+          head.tabIndex = 0;
+          head.setAttribute("role", "button");
+          head.setAttribute("aria-expanded", String(chosen));
+          const choose = () => {
+            state.selected = chosen ? null : row.id;
+            render();
+            fire("atelier:version-select", { id: state.selected });
+          };
+          head.addEventListener("click", choose);
+          head.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              choose();
+            }
+          });
+        }
+        const text = element("div", "at-version__text");
+        const line = element("div", "at-version__title-line");
+        line.append(element("span", "at-version__title", row.title));
+        if (row.when) line.append(element("span", "at-version__when", row.when));
+        text.append(line);
+        if (row.detail) text.append(element("div", "at-version__detail", row.detail));
+        if (row.note) text.append(element("div", "at-version__note", `“${row.note}”`));
+        head.append(text);
+        if (row.trailing?.length) {
+          const trailing = element("div", "at-version__trailing");
+          trailing.append(...row.trailing.map((action) => button(row, action)));
+          head.append(trailing);
+        }
+        item.append(head);
+        if (chosen && (row.changes?.length || row.actions?.length)) {
+          const body = element("div", "at-version__body");
+          if (row.changes?.length && row.changesTitle) body.append(element("div", "at-version__caption", row.changesTitle));
+          for (const change of row.changes || []) {
+            const line = element("div", "at-version__change", change);
+            if (row.failed) line.dataset.failed = "";
+            body.append(line);
+          }
+          if (row.actions?.length) {
+            const actions = element("div", "at-version__actions");
+            actions.append(...row.actions.map((action) => button(row, action)));
+            body.append(actions);
+          }
+          item.append(body);
+        }
+        root.append(item);
+      }
+    }
+    if (state.error) root.append(element("div", "at-version-list__error", state.error));
+    if (!root.querySelector(".at-version") && !state.error && state.empty) {
+      root.append(element("div", "at-version-list__empty", state.empty));
+    }
+  };
+  render();
+  return {
+    update(next) {
+      state = { ...state, ...next };
+      render();
+    },
+    select(id) {
+      state.selected = id;
+      render();
+    },
+  };
+}

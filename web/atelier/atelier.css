@@ -3267,3 +3267,138 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
 .at-scroll::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--at-text-muted) 60%, transparent);
 }
+
+/* VersionList: the document's past, sections of versions; the chosen one opens on what has
+   changed since and its actions. */
+.at-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--at-space-xs);
+}
+
+.at-version-list__caption {
+  padding: var(--at-space-sm) var(--at-space-sm) 2px;
+  color: var(--at-text-muted);
+  font-size: var(--at-size-xs);
+}
+
+.at-version {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--at-radius-sm);
+}
+
+.at-version[data-selected] {
+  background: var(--at-selected);
+}
+
+.at-version__head {
+  display: flex;
+  align-items: center;
+  gap: var(--at-space-sm);
+  min-height: var(--at-row);
+  padding: 6px var(--at-space-sm);
+  border-radius: var(--at-radius-sm);
+}
+
+.at-version__head[role="button"] {
+  cursor: pointer;
+}
+
+.at-version:not([data-selected]) .at-version__head[role="button"]:hover {
+  background: var(--at-hover);
+}
+
+.at-version__head:focus-visible {
+  outline: 2px solid var(--at-focus-ring);
+  outline-offset: 1px;
+}
+
+.at-version__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.at-version__title-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--at-space-sm);
+}
+
+.at-version__title,
+.at-version__detail,
+.at-version__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-version__title {
+  flex: 1;
+  min-width: 0;
+  color: var(--at-text);
+  font-size: var(--at-size-md);
+}
+
+.at-version__when {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-xs);
+}
+
+.at-version__detail {
+  color: var(--at-text-muted);
+  font-size: var(--at-size-sm);
+}
+
+.at-version__note {
+  color: var(--at-text-faint);
+  font-size: var(--at-size-sm);
+}
+
+.at-version__trailing {
+  display: flex;
+  flex: none;
+  gap: var(--at-space-xs);
+}
+
+.at-version__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--at-space-xs);
+  padding: var(--at-space-xs) var(--at-space-sm) var(--at-space-sm);
+}
+
+.at-version__caption {
+  color: var(--at-text-muted);
+  font-size: var(--at-size-xs);
+}
+
+.at-version__change {
+  font-size: var(--at-size-sm);
+}
+
+.at-version__change[data-failed],
+.at-version-list__error {
+  color: var(--at-danger);
+}
+
+.at-version-list__error,
+.at-version-list__empty {
+  padding: var(--at-space-sm);
+  font-size: var(--at-size-sm);
+}
+
+.at-version-list__empty {
+  color: var(--at-text-faint);
+}
+
+.at-version__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--at-space-sm);
+  padding-top: var(--at-space-xs);
+}

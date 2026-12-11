@@ -14,6 +14,24 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: version history
+
+### Added
+
+- `VersionList` and `VersionRow`: a document's past in sections (the edits an Undo walked back
+  from, then the versions, newest first). A row shows its name or why it was kept, when, a muted
+  detail and the person's note; the chosen one opens on what has changed since
+  (`changes`, or `changes_failed`) and its actions. `trailing` puts a control at a row's end.
+
+### Workarounds you can delete
+
+- A history panel of your own with rows that expand on their changes (Auris:
+  `ui/history_panel.rs`'s `render_history` and `version_row`).
+
+### Web
+
+- `versionList(root, { sections, selected, empty, error })`, `.at-version-list`.
+
 ## Unreleased: scrollbars
 
 ### Added

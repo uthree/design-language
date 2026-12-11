@@ -507,6 +507,19 @@ with the whole text in a tooltip. Pressing one never drags the node; it selects 
 `InlineEdit` over `book.get(&NodeCanvas::comment_key(node, index), window)` with a multiline
 `TextInput`, then write the text back with `update_node` (`examples/node_editor.rs` does).
 
+## Version history
+
+A document's past is a `VersionList` of `VersionRow`s: `VersionList::new(id).section("Undone
+edits", undone).section("Versions", versions).empty("No versions yet.")`. Put the runs of edits
+an Undo walked back from first, each `VersionRow::new(id, "3 edits: move notes")
+.trailing(Button::new(..,"Restore"))`, then the versions newest first:
+`VersionRow::new(id, name_or_reason).when("4 min ago").detail("Agent · 6 tracks").note(..)
+.selected(..).on_select(..).changes("Changes since", lines).action(restore).action(listen)`.
+The chosen row opens on its changes and actions; a "Listen" that plays the version in the
+document's place is `Button::selected` while it does. Restoring is one ordinary edit that Undo
+takes back, so it asks no confirmation. Say what is being heard over the list with a `Banner`
+while a version plays.
+
 ## Scrolling
 
 A panel that scrolls shows where it is with a `Scrollbar`: give the scrolled `div` an id,
