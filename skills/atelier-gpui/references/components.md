@@ -245,6 +245,12 @@ and hue, saturation and brightness sliders filled with what they make. It keeps 
 the colour passes through grey, so do not convert the colour you store back into the picker
 yourself. `atelier::{hex, parse_hex, Hsv}` are the same arithmetic, for a code in a file.
 
+A person's opinion of one take among several is a `Rating::new(id, stars)` (`.max(5)` by
+default). A press sets it at once, with nothing to confirm, even while a comment field beside it
+is open; pressing the star it already ends at clears it (`rating_after_press`). The arrows step
+it, Home clears it and End fills it; `.label("Rate take 2")` names it in the tooltip, and
+`.disabled(true)` shows a rating that cannot change yet, before the take has been heard.
+
 ## Display
 
 `Badge::new("Rendered").tone(Tone::Success).dot()`, `Kbd::new("⌘K")`, `Avatar::person("UT")`,

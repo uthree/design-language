@@ -63,6 +63,7 @@ mod overlay;
 pub mod plot;
 mod preferences;
 mod progress;
+mod rating;
 mod scrollbar;
 mod selectable;
 mod service;
@@ -120,6 +121,7 @@ pub use progress::{
     ProgressBar, ProgressRing, Skeleton, StepList, StepState, TaskProgress, TaskState,
     skeleton_paragraph,
 };
+pub use rating::{Rating, rating_after_press};
 pub use scrollbar::{
     SCROLLBAR_THICKNESS, Scrollbar, scrollbar_dragged, scrollbar_paged, scrollbar_thumb,
 };

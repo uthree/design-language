@@ -3090,3 +3090,63 @@ export function updateNotice({ version, state = "available", command, onUpdate, 
   root.setState(state);
   return root;
 }
+
+/// Stars from none to `max`, as `Rating` is in gpui: `rating(element, { value, max: 5, label,
+/// disabled, onChange })`. A press sets it at once, and pressing the star it ends at clears it;
+/// the arrows step it, Home clears it and End fills it. Fires `atelier:rate` with `{ value }`.
+/// Returns `set(value)` and `value()`.
+export function rating(root, { value = 0, max = 5, label, disabled = false, onChange } = {}) {
+  root.classList.add("at-rating");
+  root.setAttribute("role", "slider");
+  root.setAttribute("aria-valuemin", "0");
+  root.setAttribute("aria-valuemax", String(max));
+  if (label) root.setAttribute("aria-label", label);
+  if (disabled) root.setAttribute("aria-disabled", "true");
+  else root.tabIndex = 0;
+  const stars = [];
+  for (let star = 1; star <= max; star += 1) {
+    const cell = element("span", "at-rating__star");
+    cell.dataset.star = String(star);
+    stars.push(cell);
+  }
+  root.replaceChildren(...stars);
+  const draw = (shown) => {
+    stars.forEach((cell, index) => {
+      const filled = index < shown;
+      if (cell.dataset.filled === String(filled)) return;
+      cell.dataset.filled = String(filled);
+      cell.replaceChildren(icon(filled ? "star" : "star-outline"));
+    });
+  };
+  const set = (next) => {
+    value = Math.max(0, Math.min(max, next));
+    root.setAttribute("aria-valuenow", String(value));
+    if (label) root.dataset.tooltip = `${label}: ${value}/${max}`;
+    draw(value);
+    onChange?.(value);
+    root.dispatchEvent(new CustomEvent("atelier:rate", { bubbles: true, detail: { value } }));
+  };
+  value = Math.max(0, Math.min(max, value));
+  root.setAttribute("aria-valuenow", String(value));
+  draw(value);
+  if (!disabled) {
+    root.addEventListener("click", (event) => {
+      const cell = event.target.closest(".at-rating__star");
+      if (!cell) return;
+      const star = Number(cell.dataset.star);
+      set(star === value ? 0 : star);
+    });
+    root.addEventListener("pointerover", (event) => {
+      const cell = event.target.closest(".at-rating__star");
+      if (cell) draw(Number(cell.dataset.star));
+    });
+    root.addEventListener("pointerleave", () => draw(value));
+    root.addEventListener("keydown", (event) => {
+      const to = { ArrowLeft: value - 1, ArrowDown: value - 1, ArrowRight: value + 1, ArrowUp: value + 1, Home: 0, End: max }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      set(to);
+    });
+  }
+  return { set, value: () => value };
+}

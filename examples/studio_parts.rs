@@ -10,7 +10,7 @@ mod common;
 use atelier::agent::{AgentPanel, Composer, SuggestionChip, UserMessage};
 use atelier::{
     ActiveTheme, Appearance, Banner, Button, ContextMenu, ControlSize, Direction, Divider,
-    DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, ProviderLogo,
+    DropZone, DroppedFiles, IconName, Label, ListItem, MenuItem, PathField, ProviderLogo, Rating,
     Scrollbar, SectionHeader, ServiceRow, TextColor, TextSize, TitleBar, Tone, UpdateNotice,
     UpdateState, VersionList, VersionRow, WindowFrame,
 };
@@ -26,6 +26,8 @@ struct Parts {
     only: Option<&'static str>,
     /// Whether the conversation in the agent panel has its first message.
     started: bool,
+    /// The stars each take has.
+    stars: [u8; 3],
     /// Where the clip's context menu is open, if it is.
     menu_at: Option<Point<Pixels>>,
     /// The clip's settings the menu toggles.
@@ -319,6 +321,39 @@ impl Parts {
             .into_any_element()
     }
 
+    fn rating_demo(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let takes = ["Take 1 · 2:04", "Take 2 · 1:58", "Take 3 · 2:10"];
+        div()
+            .w(px(420.))
+            .flex()
+            .flex_col()
+            .gap(theme.spacing.sm)
+            .children(takes.iter().enumerate().map(|(index, take)| {
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .px(theme.spacing.md)
+                    .py(theme.spacing.sm)
+                    .rounded(theme.shape.radius_md)
+                    .bg(theme.colors.elevated)
+                    .border_1()
+                    .border_color(theme.colors.border)
+                    .child(Label::new(*take))
+                    .child(
+                        Rating::new(("take-rating", index), self.stars[index])
+                            .label(format!("Rate take {}", index + 1))
+                            .on_change(cx.listener(move |this, stars: &u8, _, cx| {
+                                this.stars[index] = *stars;
+                                cx.notify();
+                            })),
+                    )
+            }))
+            .child(Rating::new("unheard", 0).disabled(true))
+            .into_any_element()
+    }
+
     fn conversation_demo(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let started = self.started;
@@ -545,6 +580,7 @@ impl Render for Parts {
         let drops = self.drop_demo(cx);
         let services = self.services_demo(cx);
         let conversation = self.conversation_demo(cx);
+        let rating = self.rating_demo(cx);
         let banners = div()
             .flex()
             .flex_col()
@@ -600,6 +636,7 @@ impl Render for Parts {
                             ("Dropping files", drops.into_any_element()),
                             ("Outside programs", services.into_any_element()),
                             ("Empty conversation", conversation),
+                            ("Rating", rating),
                         ]
                         .into_iter()
                         .filter(|(title, _)| self.only.is_none_or(|only| *title == only))
@@ -640,5 +677,6 @@ fn main() {
         engine_path: Some("/opt/voicevox_engine/linux-cpu/run"),
         update: UpdateState::Available,
         started: false,
+        stars: [4, 0, 2],
     })
 }

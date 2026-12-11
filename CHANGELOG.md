@@ -14,6 +14,25 @@ newest tag are on `main` but in no release yet; when a release is tagged, the ve
 `Cargo.toml` goes up and its heading goes above them. A change that makes an application edit
 its code bumps the minor version while Atelier is below 1.0.
 
+## Unreleased: ratings
+
+### Added
+
+- `Rating`: stars from none to `max` (5) that a press sets at once; pressing the last lit star
+  clears it (`rating_after_press`). Arrows, Home and End step it once Tab reaches it, the stars
+  under the pointer preview a press, and without `on_change` it keeps its own value.
+- `IconName::Star` and `IconName::StarOutline`.
+
+### Workarounds you can delete
+
+- Stars drawn from text or icons of your own on a take card (Auris: `ui/song_workshop.rs`'s
+  candidate cards).
+
+### Web
+
+- `rating(element, { value, max, label, disabled, onChange })`, `.at-rating`; the `star` and
+  `star-outline` icons.
+
 ## Unreleased: an empty conversation
 
 ### Added

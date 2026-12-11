@@ -101,6 +101,8 @@ icons! {
     Sliders => "sliders",
     Sparkles => "sparkles",
     Spinner => "spinner",
+    Star => "star",
+    StarOutline => "star-outline",
     Stop => "stop",
     Trash => "trash",
     Undo => "undo",

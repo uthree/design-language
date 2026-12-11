@@ -1,6 +1,6 @@
 // The parts taken from Auris Studio in December 2026, as the gpui example `studio_parts` shows
 // them: one card each, added to the showcase's component gallery.
-import { banner, contextMenu, dropZone, hydrate, pathField, serviceRow, updateNotice, versionList } from "./atelier/atelier.js";
+import { banner, contextMenu, dropZone, hydrate, pathField, rating, serviceRow, updateNotice, versionList } from "./atelier/atelier.js";
 
 const gallery = document.querySelector('[data-view="components"] .gallery');
 
@@ -252,4 +252,20 @@ card("Empty conversation", (section) => {
   };
   empty();
   section.append(frame);
+});
+
+// Rating: stars set at once; pressing the last lit star clears them.
+card("Rating", (section) => {
+  [["Take 1 · 2:04", 4], ["Take 2 · 1:58", 0], ["Take 3 · 2:10", 2]].forEach(([take, stars], index) => {
+    const row = document.createElement("div");
+    row.className = "at-list-item";
+    row.style.justifyContent = "space-between";
+    const stars_ = document.createElement("span");
+    row.append(take, stars_);
+    rating(stars_, { value: stars, label: `Rate take ${index + 1}` });
+    section.append(row);
+  });
+  const unheard = document.createElement("span");
+  rating(unheard, { disabled: true });
+  section.append(unheard);
 });

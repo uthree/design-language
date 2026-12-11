@@ -3646,3 +3646,32 @@ button.at-change:focus-visible { outline: 2px solid var(--at-focus-ring); outlin
   justify-content: center;
   gap: var(--at-space-sm);
 }
+
+/* Rating: stars a person gives a take. Lit stars take the warning hue, the set's yellow. */
+.at-rating {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--at-radius-sm);
+  cursor: pointer;
+}
+
+.at-rating[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.at-rating__star {
+  display: inline-flex;
+}
+
+.at-rating .at-rating__star .at-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--at-text-faint);
+}
+
+.at-rating .at-rating__star[data-filled="true"] .at-icon {
+  color: var(--at-warning);
+}
